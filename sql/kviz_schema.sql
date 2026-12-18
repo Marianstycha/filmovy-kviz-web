@@ -531,11 +531,34 @@ end $$;
 grant execute on all functions in schema public to anon, authenticated;
 
 -- =====================================================================
+-- ---------- opravná část: RPC běží jako SECURITY DEFINER (anon jinak přes RLS nic nevidí) ----------
+alter function public.kviz_check_code(text) security definer set search_path = public;
+alter function public.kviz_current_round_id() security definer set search_path = public;
+alter function public.kviz_points_for(bigint) security definer set search_path = public;
+alter function public.kviz_compute_standings(bigint, bigint) security definer set search_path = public;
+alter function public.kviz_get_state(bigint) security definer set search_path = public;
+alter function public.kviz_register_team(bigint, text, text, text, text) security definer set search_path = public;
+alter function public.kviz_submit_answer(bigint, text, bigint, int) security definer set search_path = public;
+alter function public.kviz_host_action(text, bigint, text, jsonb) security definer set search_path = public;
+alter function public.kviz_admin_get_state(text, bigint) security definer set search_path = public;
+alter function public.kviz_admin_create_round(text, text, text, int) security definer set search_path = public;
+alter function public.kviz_admin_set_round(text, bigint, text, text, boolean, int) security definer set search_path = public;
+alter function public.kviz_admin_save_theme(text, bigint, bigint, text, int, boolean) security definer set search_path = public;
+alter function public.kviz_admin_save_question(text, bigint, bigint, int, text, jsonb, int, text, text, text) security definer set search_path = public;
+alter function public.kviz_admin_delete_question(text, bigint) security definer set search_path = public;
+alter function public.kviz_admin_register_paper_team(text, bigint, text) security definer set search_path = public;
+alter function public.kviz_admin_set_paper_answer(text, bigint, bigint, int) security definer set search_path = public;
+alter function public.kviz_admin_start_rehearsal(text, bigint) security definer set search_path = public;
+alter function public.kviz_admin_delete_round(text, bigint) security definer set search_path = public;
+alter function public.kviz_admin_reset_round(text, bigint) security definer set search_path = public;
+grant execute on all functions in schema public to anon, authenticated;
+
 -- SEED: ukázkové kolo 19. 12. 2026 — 8 témat × 3 ukázkové otázky
 -- (pozice 1–3, lehké; ostré otázky doplní Marian ve Správě na 15/téma).
--- Média jsou veřejné ověřené URL (HTTP 200 zkontrolováno 18. 12. 2026):
--- melodie = MP3 transkódy Wikimedia (audio/mpeg), fotografie = skutečné
--- záběry z filmů na Wikimedia Commons, trailery = oficiální YouTube
+-- Média melodií a fotografií jsou NAHRANÁ v balíčku webu (assets/media/,
+-- neutrální názvy bez nápovědy, MP3 bez ID3 metadat) — zdrojově ověřené
+-- filmové melodie a skutečné záběry z filmů z Wikimedia Commons;
+-- trailery = oficiální YouTube
 -- kanály studií (ověřeno přes YouTube oEmbed).
 -- =====================================================================
 do $$
@@ -578,9 +601,9 @@ begin
   -- 5. Filmové melodie (3 body, audio)
   insert into public.kviz_themes (round_id, name, position, is_melody) values (v_round, 'Filmové melodie', 5, true) returning id into v_th;
   insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
-  (v_th, 1, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Pán prstenů","Harry Potter a Kámen mudrců","Hvězdné války","Piráti z Karibiku"]', 1, 'Znělo Hedvigino téma Johna Williamse z Harryho Pottera.', 3, 'audio', 'https://upload.wikimedia.org/wikipedia/en/transcoded/5/53/Harry_Potter_Soundtrack_-_Hedwig%27s_Theme.ogg/Harry_Potter_Soundtrack_-_Hedwig%27s_Theme.ogg.mp3'),
-  (v_th, 2, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Jurský park","King Kong","Čelisti","Indiana Jones"]', 0, 'Znělo hlavní téma Johna Williamse z Jurského parku.', 3, 'audio', 'https://upload.wikimedia.org/wikipedia/en/transcoded/d/df/Theme_from_Jurassic_Park_%28Journey_To_The_Island_excerpt%29.ogg/Theme_from_Jurassic_Park_%28Journey_To_The_Island_excerpt%29.ogg.mp3'),
-  (v_th, 3, 'easy', 'Ze kterého filmu je píseň, která právě zní z plátna?', '["Top Gun","Titanic","Armageddon","Pearl Harbor"]', 1, 'Zněla My Heart Will Go On od Céline Dion z Titanicu.', 3, 'audio', 'https://upload.wikimedia.org/wikipedia/en/transcoded/2/2f/Celine_Dion_-_My_Heart_Will_Go_On.ogg/Celine_Dion_-_My_Heart_Will_Go_On.ogg.mp3');
+  (v_th, 1, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Pán prstenů","Harry Potter a Kámen mudrců","Hvězdné války","Piráti z Karibiku"]', 1, 'Znělo Hedvigino téma Johna Williamse z Harryho Pottera.', 3, 'audio', 'assets/media/melodie-01.mp3'),
+  (v_th, 2, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Jurský park","King Kong","Čelisti","Indiana Jones"]', 0, 'Znělo hlavní téma Johna Williamse z Jurského parku.', 3, 'audio', 'assets/media/melodie-02.mp3'),
+  (v_th, 3, 'easy', 'Ze kterého filmu je píseň, která právě zní z plátna?', '["Top Gun","Titanic","Armageddon","Pearl Harbor"]', 1, 'Zněla My Heart Will Go On od Céline Dion z Titanicu.', 3, 'audio', 'assets/media/melodie-03.mp3');
 
   -- 6. Trailery (video, YouTube oficiální kanály)
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Trailery', 6) returning id into v_th;
@@ -592,9 +615,9 @@ begin
   -- 7. Fotografie z filmu (skutečné záběry, Wikimedia Commons)
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Fotografie z filmu', 7) returning id into v_th;
   insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
-  (v_th, 1, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Drákula","Nosferatu","Frankenstein","Kabinet doktora Caligariho"]', 1, 'Na záběru hrabě Orlok vstává z rakve — Nosferatu (1922).', 1, 'image', 'https://commons.wikimedia.org/wiki/Special:FilePath/Nosferatu.jpg'),
-  (v_th, 2, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Metropolis","Moderní doba","Křižník Potěmkin","Občan Kane"]', 0, 'Postava Smrti v katedrále — Metropolis Fritze Langa (1927).', 1, 'image', 'https://commons.wikimedia.org/wiki/Special:FilePath/Metropolis%20(1927)%20-%20Death.jpg?width=1200'),
-  (v_th, 3, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Metropolis","Křižník Potěmkin","Nosferatu","Intolerance"]', 1, 'Slavný kočárek na oděských schodech — Křižník Potěmkin (1925).', 1, 'image', 'https://commons.wikimedia.org/wiki/Special:FilePath/Odessastepsbaby.jpg?width=1200');
+  (v_th, 1, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Drákula","Nosferatu","Frankenstein","Kabinet doktora Caligariho"]', 1, 'Na záběru hrabě Orlok vstává z rakve — Nosferatu (1922).', 1, 'image', 'assets/media/foto-01.jpg'),
+  (v_th, 2, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Metropolis","Moderní doba","Křižník Potěmkin","Občan Kane"]', 0, 'Postava Smrti v katedrále — Metropolis Fritze Langa (1927).', 1, 'image', 'assets/media/foto-02.jpg'),
+  (v_th, 3, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Metropolis","Křižník Potěmkin","Nosferatu","Intolerance"]', 1, 'Slavný kočárek na oděských schodech — Křižník Potěmkin (1925).', 1, 'image', 'assets/media/foto-03.jpg');
 
   -- 8. Filmy v emoji
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Filmy v emoji', 8) returning id into v_th;
