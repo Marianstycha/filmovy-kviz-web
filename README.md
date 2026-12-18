@@ -20,6 +20,15 @@ Web je nasazený na GitHub Pages a databáze běží. Dne 18. 12. proběhla revi
   s neutrálními názvy (`melodie-01.mp3`…, `foto-01.jpg`…) — žádné odkazy na
   Wikimedia ani jiné cizí weby. MP3 jsou bez ID3 metadat (název/interpret/
   album odstraněny, ověřeno ffprobe), fotografie bez EXIF/komentářů.
+  Všechny 3 melodie jsou SOUVISLÉ úseky 58–60 s z oficiálních
+  soundtrackových nahrávek na YouTube (ověřeno přes oEmbed): Hedvigino
+  téma (John Williams - Topic / Atlantic Records, úsek 0:00–0:58),
+  hlavní téma Jurského parku (John Williams - Topic / Universal Music
+  Group, úsek 1:20–2:20) a My Heart Will Go On (CelineDionVEVO,
+  Official Audio, úsek 0:55–1:55). Žádné opakování úseků (dřívější
+  prodloužené ukázky z Wikimedia byly 18. 12. nahrazeny), hlasitost
+  sjednocená loudnorm na −16 LUFS, metadata odstraněna. Idempotentní
+  patch k tomu je `sql/kviz_melodie_patch.sql`.
   V databázi se na ně odkazuje relativními cestami — po nasazení frontendu
   je nutné v databázi spustit `sql/kviz_media_patch.sql` (idempotentní,
   mění jen ostré kolo id 1 a na konci zkontroluje, že každá otázka má
