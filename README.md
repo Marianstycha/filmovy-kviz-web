@@ -13,29 +13,34 @@ Marian na PC otevře tentýž web — pohled **Plátno** na projektor a **Správ
 
 ## Stav (18. 12. 2026)
 
-Hotové a ověřené lokálně: celý frontend (tým / plátno / správa), SQL skript
-(tabulky + RPC + ukázkové kolo 8 témat × 3 otázky s ověřenými médii), QR kód
-na veřejnou adresu (dekódováním ověřeno, že míří správně) v `~/workspace/kviz-qr-web/`.
+Web je nasazený na GitHub Pages a databáze běží. Dne 18. 12. proběhla revize
+„top exkluziv" (verze webu 2026-12-18.2):
 
-**Zbývají 2 nasazovací kroky, které potřebují přihlášení Mariana** (tady v prostředí
-není ani GitHub login, ani SQL přístup do Lovable Cloud — publishable klíč SQL neumí,
-ověřeno: „Secret API key required"):
-
-### Krok 1 — databáze (dělá Marian / Astro přes jeho Lovable projekt)
-1. Otevřít projekt pokladní správy „Kino Drahomíra & Čas" v Lovable (příp. SQL editor
-   jeho Supabase) a spustit **celý** soubor `sql/kviz_schema.sql`.
-2. Skript je idempotentní: založí tabulky `kviz_rounds/themes/questions/teams/answers/standings`,
-   RPC funkce a vloží ukázkové kolo (19. 12. 2026 19:30 Kino Drahomíra,
-   přihlašování otevřené). Existující data pokladny nemění.
-3. Ověření: po spuštění stránka přestane hlásit „Databáze kvízu zatím není nasazená".
-
-### Krok 2 — zveřejnění webu (účet Marianstycha)
-1. Na GitHubu (účet **Marianstycha** — nikdy M-Pack) založit nový veřejný repozitář
-   `filmovy-kviz-web`.
-2. Nahrát obsah tohoto adresáře (`index.html`, `config.js`, `assets/`, bez `sql/` nevadí,
-   ale může zůstat) — nebo `git push` z tohoto připraveného adresáře.
-3. Settings → Pages → Source: větev `main`, kořen `/`. Po chvíli běží adresa výše.
-4. Ověření: otevřít adresu v anonymním okně — musí jít přihlásit tým bez jakéhokoli účtu.
+- **Média jsou nahraná u nás:** melodie i fotografie leží v `assets/media/`
+  s neutrálními názvy (`melodie-01.mp3`…, `foto-01.jpg`…) — žádné odkazy na
+  Wikimedia ani jiné cizí weby. MP3 jsou bez ID3 metadat (název/interpret/
+  album odstraněny, ověřeno ffprobe), fotografie bez EXIF/komentářů.
+  V databázi se na ně odkazuje relativními cestami — po nasazení frontendu
+  je nutné v databázi spustit `sql/kviz_media_patch.sql` (idempotentní,
+  mění jen ostré kolo id 1 a na konci zkontroluje, že každá otázka má
+  zapsanou správnou odpověď a vysvětlení).
+- **Žádné nápovědy:** texty melodických i fotografických otázek jsou obecné,
+  názvy souborů neutrální, správná odpověď je až ve vysvětlení po odhalení
+  celého tématu. Emoji otázky jsou jednoznačné (🦁👑 = Lví král apod.).
+- **Fotografie velké:** na plátně přes téměř celou plochu (max 97 vw / 74 vh),
+  v mobilu týmu přes celou šířku karty; dodávané soubory mají 1420–1600 px
+  na šířku (u Nosferatu je Commons originál jen 355 px — záběr byl kvalitně
+  zvětšen, scéna je i v malém náhledu jasně čitelná).
+- **Opravy přihlašování (diagnostika 18. 12.):** formuláře jsou skutečné
+  `<form>` (funguje Enter), kód se ořezává o mezery a odemčení se pamatuje
+  pro relaci (sessionStorage), každé odeslání má viditelnou českou hlášku
+  (validace, průběh „Přihlašuji tým…", mapované chyby serveru). Stránka se
+  už nepřekresluje každé 2 s — dřív to restartovalo melodie/trailery na
+  plátně a ve Správě mazalo rozepsané formuláře (hlavní příčina „nejde
+  přidat tým"). Správa se obnovuje tlačítkem „Obnovit data" a po akcích.
+  Hlavička stránky má no-cache a `config.js` se načítá s verzí v URL,
+  aby se po aktualizaci nikomu nedržela stará verze.
+- QA screenshoty všech pohledů (desktop + mobil) jsou v `qa-screenshots/`.
 
 ## Jak se používá
 

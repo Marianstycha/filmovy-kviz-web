@@ -3,33 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Filmový kvíz — Kino Čas &amp; Kino Drahomíra</title>
+<link rel="icon" type="image/png" href="assets/logo-drahomira-transparent.png">
 <style>
-  :root{--bg:#0d0a14;--panel:#1a1428;--panel2:#241b3a;--gold:#e8b64c;--red:#d33f49;
-    --text:#f5efe2;--muted:#b9aed0;--ok:#3ecf6e;--bad:#ff5a5a;--radius:16px}
+  :root{--bg:#0a0714;--panel:#171126;--panel2:#231a3d;--gold:#e8b64c;--gold2:#f6d47c;--red:#d33f49;
+    --text:#f7f1e3;--muted:#bcb0d4;--ok:#3ecf6e;--bad:#ff5a5a;--radius:18px;
+    --shadow:0 18px 50px rgba(0,0,0,.5)}
   *{box-sizing:border-box} html,body{margin:0;padding:0}
-  body{background:radial-gradient(1200px 600px at 50% -10%,#2a1e4a,var(--bg));color:var(--text);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  body{background:
+      radial-gradient(1100px 520px at 50% -8%,rgba(116,72,220,.35),transparent 60%),
+      radial-gradient(900px 500px at 85% 110%,rgba(211,63,73,.14),transparent 60%),
+      linear-gradient(180deg,#120b24,var(--bg) 320px);
+    color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
   a{color:var(--gold)}
-  .wrap{max-width:1100px;margin:0 auto;padding:16px}
-  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 0}
-  header.top img{height:52px;width:auto;background:#fff;border-radius:10px;padding:4px 8px}
-  header.top .t{font-size:clamp(22px,4vw,34px);font-weight:800;letter-spacing:.5px}
-  header.top .s{color:var(--muted);font-size:14px}
-  nav.main{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}
-  nav.main a{background:var(--panel2);color:var(--text);text-decoration:none;padding:12px 18px;
-    border-radius:999px;font-weight:700;border:1px solid #3a2d5c}
-  nav.main a.on{background:var(--gold);color:#1a1428}
-  .card{background:var(--panel);border:1px solid #33265a;border-radius:var(--radius);
-    padding:20px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-  .btn{display:inline-block;background:var(--gold);color:#1a1428;border:0;border-radius:12px;
-    padding:14px 22px;font-size:17px;font-weight:800;cursor:pointer}
-  .btn.sec{background:var(--panel2);color:var(--text);border:1px solid #4a3a75}
-  .btn.red{background:var(--red);color:#fff}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  input,select,textarea{width:100%;background:#120d20;color:var(--text);border:1px solid #4a3a75;
-    border-radius:10px;padding:12px;font-size:16px;margin:6px 0 12px}
-  label{font-weight:700;font-size:14px;color:var(--muted)}
+  :focus-visible{outline:3px solid var(--gold2);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 30px}
+  header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 18px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+    border:1px solid #3a2a63;border-radius:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  header.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;
+    background:repeating-linear-gradient(90deg,var(--gold) 0 26px,transparent 26px 40px);opacity:.55}
+  header.top img{height:56px;width:auto;background:#fff;border-radius:12px;padding:5px 9px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  header.top .t{font-size:clamp(24px,4vw,36px);font-weight:900;letter-spacing:.4px;line-height:1.1}
+  header.top .s{color:var(--gold2);font-size:clamp(14px,2vw,16px);font-weight:700;margin-top:2px}
+  nav.main{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 20px}
+  nav.main a{background:var(--panel2);color:var(--text);text-decoration:none;padding:14px 20px;min-height:52px;
+    display:inline-flex;align-items:center;border-radius:999px;font-weight:800;font-size:16px;border:1px solid #463573}
+  nav.main a.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1428;border-color:var(--gold)}
+  .card{background:linear-gradient(180deg,#1b1430,var(--panel));border:1px solid #372a5e;border-radius:var(--radius);
+    padding:22px;margin:16px 0;box-shadow:var(--shadow)}
+  .btn{display:inline-block;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1428;border:0;border-radius:14px;
+    padding:15px 24px;font-size:17px;font-weight:900;cursor:pointer;min-height:54px;
+    box-shadow:0 8px 20px rgba(232,182,76,.22);transition:transform .06s ease,filter .15s ease}
+  .btn:hover{filter:brightness(1.05)} .btn:active{transform:scale(.985)}
+  .btn.sec{background:var(--panel2);color:var(--text);border:1px solid #4a3a75;box-shadow:none}
+  .btn.red{background:linear-gradient(180deg,#e05260,var(--red));color:#fff;box-shadow:0 8px 20px rgba(211,63,73,.25)}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .btn.big{width:100%;font-size:19px;padding:17px 24px}
+  input,select,textarea{width:100%;background:#0f0a1e;color:var(--text);border:1.5px solid #4a3a75;
+    border-radius:12px;padding:14px;font-size:17px;margin:6px 0 14px;min-height:54px}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(232,182,76,.25)}
+  label{font-weight:800;font-size:15px;color:var(--muted)}
+  .okmsg{background:#12351f;border:1px solid var(--ok);color:#d9ffe2;padding:13px 16px;border-radius:12px;margin:12px 0;font-weight:700}
+  .shake{animation:shake .35s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  @media (prefers-reduced-motion:reduce){.shake{animation:none}.btn{transition:none}}
   .err{background:#4a1420;border:1px solid var(--bad);color:#ffd7d7;padding:12px 16px;border-radius:12px;margin:12px 0}
   .note{background:#14283a;border:1px solid #2d5a7a;color:#cfeaff;padding:12px 16px;border-radius:12px;margin:12px 0}
   .hidden{display:none!important}
@@ -41,24 +62,29 @@
     display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900}
   .opt.picked{border-color:var(--gold);background:#3a2a12}
   .opt:disabled{opacity:.75;cursor:default}
-  .timerbar{position:sticky;top:0;z-index:5;background:#120d20ee;border:1px solid var(--gold);
-    border-radius:12px;padding:10px 16px;font-size:22px;font-weight:900;text-align:center;margin:10px 0}
+  .timerbar{position:sticky;top:0;z-index:5;background:rgba(15,10,30,.96);border:2px solid var(--gold);
+    border-radius:14px;padding:12px 16px;font-size:clamp(22px,5vw,28px);font-weight:900;text-align:center;margin:10px 0}
   .timerbar.low{color:#ff8080;border-color:var(--bad)}
+  .team-media{margin:12px -6px 4px}
+  .team-media img{width:100%;height:auto;display:block;border-radius:14px;border:2px solid var(--gold);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .team-qtext{font-size:clamp(22px,5.4vw,30px);font-weight:900;line-height:1.25;margin:6px 0 2px}
   /* Plátno */
-  body.screen .wrap{max-width:1600px}
-  .stage{text-align:center;padding:3vh 2vw}
-  .stage .theme{color:var(--gold);font-size:clamp(18px,2.4vw,30px);font-weight:800;text-transform:uppercase;letter-spacing:2px}
-  .stage .q{font-size:clamp(30px,4.6vw,64px);font-weight:900;line-height:1.15;margin:2vh 0}
-  .stage .big-timer{font-size:clamp(44px,7vw,110px);font-weight:900;color:var(--gold)}
+  body.screen .wrap{max-width:1720px}
+  body.screen header.top,body.screen nav.main{display:none}
+  .stage{text-align:center;padding:2.5vh 1.5vw;min-height:78vh;display:flex;flex-direction:column;justify-content:center}
+  .stage .theme{color:var(--gold);font-size:clamp(18px,2.4vw,32px);font-weight:900;text-transform:uppercase;letter-spacing:2.5px}
+  .stage .q{font-size:clamp(32px,4.8vw,68px);font-weight:900;line-height:1.14;margin:2vh 0}
+  .stage .big-timer{font-size:clamp(46px,7vw,112px);font-weight:900;color:var(--gold);line-height:1}
   .stage .big-timer.low{color:#ff8080}
-  .stage .opts{grid-template-columns:1fr 1fr;gap:18px;max-width:1300px;margin:2vh auto}
-  .stage .opt{font-size:clamp(20px,2.6vw,34px);padding:26px}
-  .stage .opt .L{min-width:60px;height:60px;font-size:30px}
+  .stage .opts{grid-template-columns:1fr 1fr;gap:20px;max-width:1400px;margin:2vh auto;width:100%}
+  .stage .opt{font-size:clamp(21px,2.7vw,36px);padding:28px}
+  .stage .opt .L{min-width:64px;height:64px;font-size:32px}
   .stage .opt.correct{border-color:var(--ok);background:#12351f}
-  .stage media{max-width:100%}
-  .stage img.photo{max-width:min(1100px,92vw);max-height:52vh;border-radius:14px;border:3px solid var(--gold)}
-  .stage audio{width:min(700px,90vw);height:54px}
-  .stage iframe.video{width:min(1100px,92vw);aspect-ratio:16/9;border:0;border-radius:14px}
+  .stage img.photo{width:auto;height:auto;max-width:97vw;max-height:74vh;border-radius:16px;border:3px solid var(--gold);
+    box-shadow:0 24px 70px rgba(0,0,0,.6);background:#000}
+  .stage audio{width:min(760px,92vw);height:56px}
+  .stage iframe.video{width:min(1560px,97vw);aspect-ratio:16/9;border:0;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  .media-frame{margin:1.5vh auto}
   .answered{font-size:clamp(18px,2.2vw,28px);color:var(--muted);margin-top:2vh}
   .answered .names{color:var(--text);font-weight:700}
   .hostbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0}
@@ -75,7 +101,17 @@
   .cnt{font-weight:900}.cnt.bad{color:#ff8080}.cnt.ok{color:var(--ok)}
   .small{font-size:13px;color:var(--muted)}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media(max-width:700px){.grid2{grid-template-columns:1fr}.stage .opts{grid-template-columns:1fr}}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #tab-teams .card{overflow-x:auto}
+  .version{color:var(--muted);font-size:12px;text-align:center;margin:22px 0 4px}
+  @media(max-width:700px){
+    .grid2{grid-template-columns:1fr}.stage .opts{grid-template-columns:1fr}
+    .wrap{padding:12px 10px 24px}.card{padding:17px 14px}
+    header.top img{height:44px} nav.main a{flex:1;justify-content:center;padding:13px 8px;font-size:15px}
+    .opt{padding:17px 14px;font-size:18px;min-height:64px}
+    .stage{min-height:0;padding:2vh 1vw}.stage img.photo,.stage iframe.video{width:99vw}
+    th,td{padding:8px}
+  }
 </style>
 </head>
 <body>
@@ -99,19 +135,24 @@
   <section id="view-tym" class="hidden">
     <div id="teamReg" class="card">
       <h2>Přihlášení týmu</h2>
-      <p class="small">Vyplňte jednou za tým. Přihlášení je hned uložené v databázi — žádná aplikace ani účet nejsou potřeba.</p>
-      <label>Název týmu *</label><input id="f_name" autocomplete="off">
-      <label>Jméno kapitána</label><input id="f_captain" autocomplete="name">
-      <label>E-mail</label><input id="f_email" type="email" autocomplete="email">
-      <label>Telefon</label><input id="f_phone" type="tel" autocomplete="tel">
-      <button class="btn" id="btnRegister">Přihlásit tým</button>
-      <div id="regMsg"></div>
+      <p class="small">Vyplňte jednou za tým všechna pole. Přihlášení se hned uloží do databáze — žádná aplikace ani účet nejsou potřeba. Po přihlášení už nic nevyplňujete, jen odpovídáte.</p>
+      <form id="regForm" novalidate>
+        <label>Název týmu *</label><input id="f_name" autocomplete="off" required>
+        <label>Jméno kapitána *</label><input id="f_captain" autocomplete="name" required>
+        <label>E-mail kapitána *</label><input id="f_email" type="email" autocomplete="email" inputmode="email" required>
+        <label>Telefon kapitána *</label><input id="f_phone" type="tel" autocomplete="tel" inputmode="tel" required>
+        <button class="btn big" type="submit" id="btnRegister">Přihlásit tým</button>
+      </form>
+      <div id="regMsg" role="alert"></div>
+      <p class="small" id="dbStatus">Stav spojení: načítám…</p>
     </div>
     <div id="teamPlay" class="hidden">
       <div class="timerbar hidden" id="teamTimer"></div>
       <div class="card">
         <div class="small">Tým: <b id="teamName"></b> · <span id="teamPhase"></span></div>
-        <h2 id="teamQText">Čekáme na zahájení kvízu moderátorem…</h2>
+        <div class="small" id="teamQMeta"></div>
+        <h2 class="team-qtext" id="teamQText">Čekáme na zahájení kvízu moderátorem…</h2>
+        <div id="teamMedia"></div>
         <div class="opts" id="teamOpts"></div>
         <div id="teamMsg" style="margin-top:12px"></div>
       </div>
@@ -130,12 +171,14 @@
   <section id="view-platno" class="hidden">
     <div class="card" id="screenGate">
       <h2>Plátno — ovládání moderátora</h2>
-      <p class="small">Zadejte kód moderátora. Poté se zobrazí pohled na projektor s ovládací lištou.
-        Klávesy: <b>F</b> = celá obrazovka, <b>mezerník / Enter / →</b> = další krok.</p>
-      <label>Kód moderátora</label>
-      <input id="hostCode" type="password" inputmode="numeric" style="max-width:240px">
-      <button class="btn" id="btnHost">Otevřít plátno</button>
-      <div id="hostMsg"></div>
+      <p class="small">Zadejte kód moderátora a stiskněte Enter nebo tlačítko. Poté se zobrazí pohled na projektor s ovládací lištou.
+        Klávesy během hry: <b>F</b> = celá obrazovka, <b>mezerník / Enter / →</b> = další krok.</p>
+      <form id="hostForm" novalidate>
+        <label>Kód moderátora</label>
+        <input id="hostCode" type="password" inputmode="numeric" autocomplete="one-time-code" style="max-width:280px;font-size:22px;letter-spacing:4px">
+        <br><button class="btn big" type="submit" id="btnHost" style="max-width:280px">Otevřít plátno</button>
+      </form>
+      <div id="hostMsg" role="alert"></div>
     </div>
     <div id="screenMain" class="hidden">
       <div class="stage" id="stage"></div>
@@ -147,10 +190,13 @@
   <section id="view-sprava" class="hidden">
     <div class="card" id="adminGate">
       <h2>Správa kvízu</h2>
-      <label>Kód správce</label>
-      <input id="adminCode" type="password" inputmode="numeric" style="max-width:240px">
-      <button class="btn" id="btnAdmin">Vstoupit do Správy</button>
-      <div id="adminMsg"></div>
+      <p class="small">Zadejte kód správce a stiskněte Enter nebo tlačítko. Ve Správě upravíte otázky, přidáte papírové týmy a zkontrolujete média.</p>
+      <form id="adminForm" novalidate>
+        <label>Kód správce</label>
+        <input id="adminCode" type="password" inputmode="numeric" autocomplete="one-time-code" style="max-width:280px;font-size:22px;letter-spacing:4px">
+        <br><button class="btn big" type="submit" id="btnAdmin" style="max-width:280px">Vstoupit do Správy</button>
+      </form>
+      <div id="adminMsg" role="alert"></div>
     </div>
     <div id="adminMain" class="hidden">
       <div class="card">
@@ -158,6 +204,7 @@
         <select id="adminRoundSel"></select>
         <div id="roundInfo" class="small"></div>
         <div class="hostbar" style="justify-content:flex-start">
+          <button class="btn sec" id="btnRefreshAdmin">↻ Obnovit data</button>
           <button class="btn sec" id="btnNewRound">+ Nové kolo (další čtvrtletí)</button>
           <button class="btn sec" id="btnRehearsal">▶ Zkouška večera (kopie)</button>
           <button class="btn red" id="btnDeleteRound">Smazat vybrané kolo</button>
@@ -179,45 +226,91 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
+  <p class="version">Filmový kvíz — webová verze 2026-12-18.2 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
-<script src="config.js"></script>
+<script src="config.js?v=20261218-2"></script>
 <script>
 "use strict";
 const CFG = window.KVIZ_CONFIG;
+if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
+  document.getElementById("dbError").innerHTML =
+   '<div class="err"><b>Stránka se nenačetla celá (chybí konfigurace).</b> Zkuste stránku obnovit tvrdým načtením (Ctrl+F5), případně otevřít v anonymním okně. Pokud to nepomůže, web ještě není nasazený v nové verzi.</div>';
+  throw new Error("config_missing");
+}
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
+const APP_VERSION = "2026-12-18.2";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
-let myTeam = JSON.parse(localStorage.getItem("kviz_team") || "null");
+let myTeam = null;
+try{ myTeam = JSON.parse(localStorage.getItem("kviz_team") || "null"); }
+catch(e){ try{ localStorage.removeItem("kviz_team"); }catch(_){} myTeam = null; }
 let myAnswer = {};         // question_id -> chosen (jen lokální zobrazení zámku)
-let hostUnlocked = false, adminUnlocked = false;
+let hostUnlocked = sessionStorage.getItem("kviz_host") === "1";
+let adminUnlocked = sessionStorage.getItem("kviz_admin") === "1";
 let adminTab = "edit";
+let teamRenderKey = "", screenRenderKey = "", regNotice = "";
+const RPC_ERRORS = {
+  registration_closed: "Přihlašování je právě zavřené. Moderátor ho musí ve Správě otevřít.",
+  name_taken: "Tým s tímto názvem už je přihlášený. Zvolte prosím jiný název týmu.",
+  name_required: "Vyplňte název týmu.",
+  no_round: "Kolo kvízu teď není dostupné. Zkuste to prosím za chvíli.",
+  bad_team: "Přihlášení týmu už v aktuálním kole neplatí. Přihlaste se prosím znovu.",
+  bad_code: "Špatný kód.",
+  not_open: "Odpovídat jde jen na právě otevřenou otázku.",
+  time_out: "Čas na odpověď už vypršel.",
+  already_answered: "Na tuto otázku už jste odpověděli.",
+  bad_choice: "Neplatná volba odpovědi.",
+  paper_team: "Papírový tým odpovídá na papír — odpovědi zapisuje obsluha ve Správě."
+};
+function rpcErrorText(code){ return RPC_ERRORS[code] || ("Nastala chyba: " + code); }
 
 async function rpc(name, args){
-  const r = await fetch(API + name, {method:"POST", headers:HEADERS, body: JSON.stringify(args||{})});
+  let r;
+  try{ r = await fetch(API + name, {method:"POST", headers:HEADERS, body: JSON.stringify(args||{})}); }
+  catch(e){ throw new Error("network"); }
+  const txt = await r.text();
+  let data = null; try{ data = txt ? JSON.parse(txt) : null; }catch(e){}
   if(!r.ok){
     if(r.status === 404) throw new Error("db_not_deployed");
-    throw new Error("RPC " + name + " HTTP " + r.status);
+    const detail = data && (data.message || data.details || data.hint || data.code);
+    throw new Error("RPC " + name + " HTTP " + r.status + (detail ? (": " + detail) : ""));
   }
-  return r.json();
+  return data;
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function dbBanner(){
   document.getElementById("dbError").innerHTML =
    '<div class="err"><b>Databáze kvízu zatím není nasazená.</b> Stránka je hotová, ale v databázi kin chybí tabulky kvízu (jednorázový SQL skript správce). Týmy se teď nepřihlásí. Podrobnosti v README projektu.</div>';
 }
+function setDbStatus(txt, ok){
+  const el = document.getElementById("dbStatus");
+  if(el) el.innerHTML = "Stav spojení: " + (ok ? '<b style="color:var(--ok)">'+esc(txt)+"</b>" : esc(txt));
+}
 async function refresh(){
   try{
     const st = await rpc("kviz_get_state", {});
-    if(st && st.error === "no_round"){ dbBanner(); return; }
+    if(st && st.error === "no_round"){ dbBanner(); setDbStatus("kolo zatím není založené", false); return; }
     S = st;
     document.getElementById("dbError").innerHTML = "";
+    setDbStatus("připojeno k databázi ✓", true);
     if(S.round && S.round.event_label) document.getElementById("eventLabel").textContent = S.round.event_label;
+    // tým uložený z jiného (už neexistujícího) kola: ostré kolo → odhlásit a nabídnout novou registraci;
+    // běžící zkouška moderátora přihlášení do ostrého kola nemaže, jen pozastaví hraní.
+    if(myTeam && S.teams && !S.teams.some(t=> t.id === myTeam.team_id) && !S.round.is_rehearsal){
+      try{ localStorage.removeItem("kviz_team"); }catch(e){}
+      myTeam = null; myAnswer = {}; teamRenderKey = "";
+      regNotice = "Dřívější přihlášení už v aktuálním kole není (kolo bylo vynulováno nebo smazáno). Přihlaste se prosím znovu.";
+    }
     renderTeam(); renderScreen();
-  }catch(e){ if(String(e.message).includes("db_not_deployed")) dbBanner(); }
+  }catch(e){
+    if(String(e.message).includes("db_not_deployed")){ dbBanner(); setDbStatus("databáze zatím není nasazená", false); }
+    else setDbStatus("spojení se nepodařilo — zkouším znovu…", false);
+  }
 }
+function myTeamInRound(){ return !!(myTeam && S && S.teams && S.teams.some(t=> t.id === myTeam.team_id)); }
 async function refreshAdmin(){
   if(!adminUnlocked) return;
   const sel = document.getElementById("adminRoundSel");
@@ -230,53 +323,90 @@ async function refreshAdmin(){
 }
 function fmtStandings(rows, el, big){
   if(!rows || !rows.length){ el.innerHTML = '<p class="small">Zatím žádné týmy.</p>'; return; }
-  let h = '<table class="'+(big?'stand':'')+'"><tr><th>#</th><th>Tým</th><th>Za téma</th><th>Celkem</th></tr>';
+  let h = '<div class="tablewrap"><table class="'+(big?'stand':'')+'"><tr><th>#</th><th>Tým</th><th>Za téma</th><th>Celkem</th></tr>';
   rows.forEach((r,i)=>{ h += '<tr class="'+(i===0?'first':'')+'"><td>'+(i+1)+'.</td><td>'+esc(r.name)+(r.is_paper?' 📝':'')+'</td><td>'+r.theme_points+' b</td><td><b>'+r.total+' b</b></td></tr>'; });
-  el.innerHTML = h + "</table>";
+  el.innerHTML = h + "</table></div>";
 }
 function deadlineLeft(){
   if(!S || !S.round.deadline_at) return null;
   return Math.max(0, Math.round((new Date(S.round.deadline_at) - Date.now())/1000));
 }
-setInterval(()=>{ // lokální vteřinový odpočet mezi 2s synchronizacemi
+setInterval(()=>{ // lokální vteřinový odpočet mezi 2s synchronizacemi; nepřepisuje zbytek stránky
   const left = deadlineLeft();
+  const showTimer = !!(S && S.round.phase === "open" && left !== null);
   const tt = document.getElementById("teamTimer");
-  if(tt && !tt.classList.contains("hidden")){
-    if(left === null){ tt.classList.add("hidden"); }
-    else { tt.textContent = "⏱️ Zbývá " + left + " s"; tt.classList.toggle("low", left<=5); }
+  if(tt){
+    tt.classList.toggle("hidden", !showTimer);
+    if(showTimer){ tt.textContent = "⏱️ Zbývá " + left + " s"; tt.classList.toggle("low", left<=5); }
   }
   const bt = document.getElementById("bigTimer");
   if(bt){ bt.textContent = left === null ? "" : left + " s"; bt.classList.toggle("low", left!==null && left<=5); }
+  // po vypršení času jednou překreslit týmový pohled, ať se tlačítka zamknou
+  if(S && S.round.phase === "open" && left === 0 && teamRenderKey.indexOf("|expired") < 0) renderTeam();
 }, 250);
 
 /* ---------------- TÝM ---------------- */
-function renderTeam(){
+function teamMediaHTML(q){
+  if(!q || !q.media_url) return "";
+  if(q.media_type === "image")
+    return '<div class="team-media"><img src="'+esc(q.media_url)+'" alt="Fotografie z filmu" draggable="false"></div>';
+  if(q.media_type === "audio")
+    return '<div class="note">🎵 Melodie zní z plátna v sále — poslouchejte a odpovězte.</div>';
+  if(q.media_type === "video")
+    return '<div class="note">🎞️ Trailer běží na plátně v sále — sledujte a odpovězte.</div>';
+  return "";
+}
+function renderTeam(force){
   if(!S) return;
   const reg = document.getElementById("teamReg"), play = document.getElementById("teamPlay");
-  if(!myTeam){ reg.classList.remove("hidden"); play.classList.add("hidden"); return; }
+  if(!myTeam){
+    reg.classList.remove("hidden"); play.classList.add("hidden");
+    if(regNotice){ const m = document.getElementById("regMsg"); if(m && !m.innerHTML) m.innerHTML = '<div class="note">'+esc(regNotice)+'</div>'; }
+    return;
+  }
+  const q0 = S.current_question;
+  const left0 = deadlineLeft();
+  const key = [S.round.id, S.round.phase, S.round.theme_index, S.round.question_index,
+    q0 ? q0.id : 0, q0 ? (myAnswer[q0.id] ?? "-") : "-",
+    (S.round.phase === "open" && left0 === 0) ? "expired" : "",
+    myTeamInRound() ? "in" : "out",
+    (S.topic_review ? S.topic_review.length : 0), (S.standings ? JSON.stringify(S.standings).length : 0)
+  ].join("|");
+  if(!force && key === teamRenderKey) return;
+  teamRenderKey = key;
   reg.classList.add("hidden"); play.classList.remove("hidden");
   document.getElementById("teamName").textContent = myTeam.name;
   const ph = S.round.phase;
   document.getElementById("teamPhase").textContent =
     {waiting:"čeká se na zahájení", open:"probíhá otázka", closed:"odpovídání uzavřeno", reveal:"odhalení odpovědí tématu", standings:"pořadí po tématu", finished:"kvíz skončil"}[ph] || ph;
-  const timer = document.getElementById("teamTimer");
-  const left = deadlineLeft();
-  if(ph === "open" && left !== null){ timer.classList.remove("hidden"); } else timer.classList.add("hidden");
   const q = S.current_question;
-  const qt = document.getElementById("teamQText"), opts = document.getElementById("teamOpts"), msg = document.getElementById("teamMsg");
-  opts.innerHTML = ""; msg.innerHTML = "";
+  const qt = document.getElementById("teamQText"), qm = document.getElementById("teamQMeta"),
+        tm = document.getElementById("teamMedia"), opts = document.getElementById("teamOpts"), msg = document.getElementById("teamMsg");
+  opts.innerHTML = ""; msg.innerHTML = ""; tm.innerHTML = ""; qm.textContent = "";
+  if(!myTeamInRound() && S.round.is_rehearsal){
+    qt.textContent = "Moderátor právě zkouší kvíz nanečisto.";
+    msg.innerHTML = '<div class="note">Vaše přihlášení do ostrého kola zůstává uložené — jakmile zkouška skončí, hra se vám tu sama objeví. Nemusíte se přihlašovat znovu.</div>';
+    document.getElementById("teamReviewCard").classList.add("hidden");
+    document.getElementById("teamStandCard").classList.add("hidden");
+    return;
+  }
   if(ph === "open" && q){
-    qt.textContent = "Otázka " + q.position + " / téma " + esc(q.theme_name);
+    qm.textContent = "Téma " + q.theme_position + " · otázka " + q.position + " · za " + q.points + (q.points === 3 ? " body" : " bod");
+    qt.textContent = q.text;
+    tm.innerHTML = teamMediaHTML(q);
     const picked = myAnswer[q.id];
+    const expired = left0 === 0;
     q.options.forEach((o,i)=>{
       const b = document.createElement("button");
+      b.type = "button";
       b.className = "opt" + (picked === i ? " picked" : "");
       b.innerHTML = '<span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span>';
-      b.disabled = picked !== undefined;
+      b.disabled = picked !== undefined || expired;
       b.onclick = ()=> submitAnswer(q.id, i);
       opts.appendChild(b);
     });
     if(picked !== undefined) msg.innerHTML = '<div class="note">✅ Odpověď <b>'+LETTERS[picked]+'</b> je odeslaná a zamčená. Správnost uvidíte po celém tématu.</div>';
+    else if(expired) msg.innerHTML = '<div class="err">⏱️ Čas na tuto otázku vypršel — odpověď už nejde odeslat.</div>';
   } else if(ph === "closed"){
     qt.textContent = "Odpovídání je uzavřené — čekejte na další otázku.";
   } else if(ph === "reveal" || ph === "standings"){
@@ -297,49 +427,114 @@ function renderTeam(){
   } else sc.classList.add("hidden");
 }
 async function submitAnswer(qid, chosen){
+  const msg = document.getElementById("teamMsg");
   try{
     const r = await rpc("kviz_submit_answer", {p_team_id: myTeam.team_id, p_token: myTeam.team_token, p_question_id: qid, p_chosen: chosen});
-    if(r.ok){ myAnswer[qid] = chosen; renderTeam(); }
-    else document.getElementById("teamMsg").innerHTML = '<div class="err">Odpověď nešla odeslat: '+esc(r.error||"")+'</div>';
-  }catch(e){ document.getElementById("teamMsg").innerHTML = '<div class="err">Chyba spojení s databází.</div>'; }
+    if(r.ok){ myAnswer[qid] = chosen; teamRenderKey = ""; renderTeam(true); }
+    else msg.innerHTML = '<div class="err">Odpověď nešla odeslat: '+esc(rpcErrorText(r.error))+'</div>';
+  }catch(e){
+    msg.innerHTML = '<div class="err">'+(e.message === "network"
+      ? "Nepodařilo se spojit se serverem — zkontrolujte internet a zkuste odpověď odeslat znovu."
+      : "Chyba spojení s databází. Zkuste to prosím znovu.")+'</div>';
+  }
 }
-document.getElementById("btnRegister").onclick = async ()=>{
-  const name = document.getElementById("f_name").value.trim();
+document.getElementById("regForm").addEventListener("submit", async (ev)=>{
+  ev.preventDefault();
   const msg = document.getElementById("regMsg");
-  if(!name){ msg.innerHTML = '<div class="err">Vyplňte název týmu.</div>'; return; }
-  if(!S){ msg.innerHTML = '<div class="err">Databáze zatím neodpovídá.</div>'; return; }
+  const btn = document.getElementById("btnRegister");
+  const name = document.getElementById("f_name").value.trim();
+  const captain = document.getElementById("f_captain").value.trim();
+  const email = document.getElementById("f_email").value.trim();
+  const phone = document.getElementById("f_phone").value.trim();
+  const fail = (t)=>{ msg.innerHTML = '<div class="err">'+esc(t)+'</div>'; };
+  if(!name) return fail("Vyplňte název týmu.");
+  if(!captain) return fail("Vyplňte jméno kapitána.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail("Vyplňte platný e-mail kapitána (např. jan.novak@email.cz).");
+  if(phone.replace(/\D/g,"").length < 9) return fail("Vyplňte platný telefon kapitána (alespoň 9 číslic).");
+  if(!S){
+    fail("Databáze se ještě načítá — počkejte pár sekund, spojení se samo obnoví, a zkuste to znovu.");
+    refresh();
+    return;
+  }
+  if(S.round.is_rehearsal) return fail("Právě běží zkouška moderátora nanečisto — přihlášení do ostrého kola bude možné hned po jejím skončení.");
+  if(!S.round.registration_open) return fail(rpcErrorText("registration_closed"));
+  btn.disabled = true; btn.textContent = "Přihlašuji tým…";
   try{
     const r = await rpc("kviz_register_team", {p_round_id: S.round.id,
-      p_name: name, p_captain: document.getElementById("f_captain").value.trim(),
-      p_email: document.getElementById("f_email").value.trim(), p_phone: document.getElementById("f_phone").value.trim()});
-    if(r.team_id){ myTeam = r; localStorage.setItem("kviz_team", JSON.stringify(r)); renderTeam(); }
-    else msg.innerHTML = '<div class="err">Přihlášení se nezdařilo: '+esc(r.error||"")+' (registration_closed = přihlašování je zavřené, name_taken = název už existuje)</div>';
-  }catch(e){ msg.innerHTML = '<div class="err">Chyba spojení s databází.</div>'; }
-};
+      p_name: name, p_captain: captain, p_email: email, p_phone: phone});
+    if(r.team_id){
+      myTeam = Object.assign({}, r, {round_id: S.round.id});
+      try{ localStorage.setItem("kviz_team", JSON.stringify(myTeam)); }catch(e){}
+      regNotice = ""; teamRenderKey = "";
+      await refresh();
+      renderTeam(true);
+      const play = document.getElementById("teamPlay");
+      if(play) play.scrollIntoView({behavior:"smooth", block:"start"});
+    }
+    else fail("Přihlášení se nezdařilo: " + rpcErrorText(r.error));
+  }catch(e){
+    fail(e.message === "network"
+      ? "Nepodařilo se spojit se serverem — zkontrolujte internet a zkuste to znovu."
+      : "Chyba spojení s databází. Zkuste to prosím znovu.");
+  }finally{
+    btn.disabled = false; btn.textContent = "Přihlásit tým";
+  }
+});
 </script>
 <script>
 "use strict";
 /* ---------------- PLÁTNO ---------------- */
 const stage = document.getElementById("stage");
-document.getElementById("btnHost").onclick = ()=>{
-  if(document.getElementById("hostCode").value === CFG.ADMIN_CODE){
-    hostUnlocked = true;
-    document.getElementById("screenGate").classList.add("hidden");
-    document.getElementById("screenMain").classList.remove("hidden");
-    document.body.classList.add("screen");
-    renderScreen();
-  } else document.getElementById("hostMsg").innerHTML = '<div class="err">Špatný kód.</div>';
-};
+function unlockHost(){
+  hostUnlocked = true;
+  try{ sessionStorage.setItem("kviz_host", "1"); }catch(e){}
+  document.getElementById("screenGate").classList.add("hidden");
+  document.getElementById("screenMain").classList.remove("hidden");
+  document.body.classList.add("screen");
+  screenRenderKey = "";
+  renderScreen();
+}
+document.getElementById("hostForm").addEventListener("submit", (ev)=>{
+  ev.preventDefault();
+  const inp = document.getElementById("hostCode");
+  if(inp.value.trim() === String(CFG.ADMIN_CODE).trim()){
+    document.getElementById("hostMsg").innerHTML = "";
+    unlockHost();
+  } else {
+    document.getElementById("hostMsg").innerHTML = '<div class="err">Špatný kód moderátora — zkuste to prosím znovu.</div>';
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+    inp.select();
+  }
+});
+if(hostUnlocked) unlockHost();
 function mediaHTML(q, big){
   if(!q || !q.media_url) return "";
-  if(q.media_type === "audio") return '<div style="margin:2vh 0"><div style="font-size:40px">🎵</div><audio controls src="'+esc(q.media_url)+'"></audio></div>';
-  if(q.media_type === "video") return '<div style="margin:2vh 0"><iframe class="video" src="'+esc(q.media_url)+'" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>';
-  if(q.media_type === "image") return '<div style="margin:2vh 0"><img class="photo" src="'+esc(q.media_url)+'" alt="Fotografie z filmu"></div>';
+  if(q.media_type === "audio") return '<div class="media-frame"><div style="font-size:44px">🎵</div><audio controls preload="auto" src="'+esc(q.media_url)+'"></audio><div class="small">Melodie hraje jen z plátna. Název zazní až po odhalení tématu.</div></div>';
+  if(q.media_type === "video") return '<div class="media-frame"><iframe class="video" src="'+esc(q.media_url)+'" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>';
+  if(q.media_type === "image") return '<div class="media-frame"><img class="photo" src="'+esc(q.media_url)+'" alt="Fotografie z filmu" draggable="false"></div>';
   return "";
+}
+function answeredHTML(){
+  if(!S) return "";
+  return 'Odpovědělo <b>'+S.answered_count+' / '+S.teams_total+'</b> týmů'
+    + (S.answered_teams && S.answered_teams.length ? ': <span class="names">'+S.answered_teams.map(esc).join(" · ")+'</span>' : '');
 }
 function renderScreen(){
   if(!hostUnlocked || !S) return;
   const R = S.round, q = S.current_question;
+  // Klíč fáze/otázky: když se nemění, plátno se NEPŘEKRESLUJE — jinak by se každé
+  // 2 s restartovala melodie/trailer a mizela tlačítka pod rukou. Počty odpovědí
+  // se při stejném klíči aktualizují jen v řádku #answeredLine.
+  const key = [R.id, R.phase, R.theme_index, R.question_index, q ? q.id : 0,
+    R.phase === "waiting" ? (S.teams ? S.teams.length : 0) : 0,
+    (R.phase === "standings" || R.phase === "finished" || R.phase === "reveal")
+      ? JSON.stringify(S.standings || "") + JSON.stringify(S.topic_review || "") : ""].join("|");
+  if(key === screenRenderKey){
+    const al = document.getElementById("answeredLine");
+    if(al) al.innerHTML = answeredHTML();
+    return;
+  }
+  screenRenderKey = key;
   let h = "";
   if(R.is_rehearsal) h += '<div class="err">REŽIM ZKOUŠKY — hrajete nanečisto v kopii kola.</div>';
   if(R.phase === "waiting"){
@@ -361,8 +556,7 @@ function renderScreen(){
        + '<div class="q">'+esc(q.text)+'</div>'
        + '<div class="big-timer" id="bigTimer"></div>'
        + '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>'
-       + '<div class="answered">Odpovědělo <b>'+S.answered_count+' / '+S.teams_total+'</b> týmů'
-       + (S.answered_teams.length ? ': <span class="names">'+S.answered_teams.map(esc).join(" · ")+'</span>' : '') + '</div>'
+       + '<div class="answered" id="answeredLine">'+answeredHTML()+'</div>'
        + (R.phase === "closed" ? '<p style="color:#ff8080;font-weight:800">Odpovídání uzavřeno</p>' : '');
   }
   stage.innerHTML = h;
@@ -429,14 +623,27 @@ document.addEventListener("keydown", (e)=>{
 });
 
 /* ---------------- SPRÁVA ---------------- */
-document.getElementById("btnAdmin").onclick = ()=>{
-  if(document.getElementById("adminCode").value === CFG.ADMIN_CODE){
-    adminUnlocked = true;
-    document.getElementById("adminGate").classList.add("hidden");
-    document.getElementById("adminMain").classList.remove("hidden");
-    refreshAdmin();
-  } else document.getElementById("adminMsg").innerHTML = '<div class="err">Špatný kód.</div>';
-};
+function unlockAdmin(){
+  adminUnlocked = true;
+  try{ sessionStorage.setItem("kviz_admin", "1"); }catch(e){}
+  document.getElementById("adminGate").classList.add("hidden");
+  document.getElementById("adminMain").classList.remove("hidden");
+  refreshAdmin();
+}
+document.getElementById("adminForm").addEventListener("submit", (ev)=>{
+  ev.preventDefault();
+  const inp = document.getElementById("adminCode");
+  if(inp.value.trim() === String(CFG.ADMIN_CODE).trim()){
+    document.getElementById("adminMsg").innerHTML = "";
+    unlockAdmin();
+  } else {
+    document.getElementById("adminMsg").innerHTML = '<div class="err">Špatný kód správce — zkuste to prosím znovu.</div>';
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+    inp.select();
+  }
+});
+if(adminUnlocked) unlockAdmin();
+document.getElementById("btnRefreshAdmin").onclick = ()=> refreshAdmin();
 document.querySelectorAll(".tabs button").forEach(b=> b.onclick = ()=>{
   adminTab = b.dataset.tab;
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on", x===b));
@@ -554,7 +761,8 @@ function renderAdminTeams(){
   // Papírové týmy — ruční registrace a zápis odpovědí
   h += '<div class="card"><h3>📝 Papírový tým — ruční přidání</h3>'
      + '<label>Název týmu</label><input id="paper_name" style="max-width:340px">'
-     + '<button class="btn" onclick="addPaperTeam()">Přidat papírový tým</button>'
+     + '<button class="btn" id="btnPaperTeam" onclick="addPaperTeam()">Přidat papírový tým</button>'
+     + '<div id="paperMsg"></div>'
      + '<p class="small">Po kole zapište jeho odpovědi z papíru — body spočítá server stejně jako u app týmů a tým je ve společném pořadí.</p>';
   adminS.admin_teams.filter(t=>t.is_paper).forEach(t=>{
     h += '<h4>'+esc(t.name)+'</h4>';
@@ -575,13 +783,33 @@ function renderAdminTeams(){
   el.innerHTML = h;
 }
 async function addPaperTeam(){
-  const name = document.getElementById("paper_name").value.trim(); if(!name) return;
-  const r = await rpc("kviz_admin_register_paper_team", {p_code: CFG.ADMIN_CODE, p_round_id: adminS.round.id, p_name: name});
-  if(r.error) alert(r.error); refreshAdmin();
+  const inp = document.getElementById("paper_name");
+  const msg = document.getElementById("paperMsg");
+  const btn = document.getElementById("btnPaperTeam");
+  const name = inp.value.trim();
+  if(!name){ msg.innerHTML = '<div class="err">Vyplňte název papírového týmu.</div>'; inp.focus(); return; }
+  btn.disabled = true; btn.textContent = "Přidávám…";
+  try{
+    const r = await rpc("kviz_admin_register_paper_team", {p_code: CFG.ADMIN_CODE, p_round_id: adminS.round.id, p_name: name});
+    if(r.error){
+      msg.innerHTML = '<div class="err">Tým se nepodařilo přidat: '+esc(rpcErrorText(r.error))+'</div>';
+      btn.disabled = false; btn.textContent = "Přidat papírový tým";
+      return;
+    }
+    await refreshAdmin();
+    const m2 = document.getElementById("paperMsg");
+    if(m2) m2.innerHTML = '<div class="okmsg">✅ Papírový tým „'+esc(name)+'" je přidaný. Jeho odpovědi z papíru zapíšete níže.</div>';
+  }catch(e){
+    msg.innerHTML = '<div class="err">Chyba spojení s databází — tým se neuložil, zkuste to znovu.</div>';
+    btn.disabled = false; btn.textContent = "Přidat papírový tým";
+  }
 }
 async function setPaper(teamId, qid, chosen){
-  const r = await rpc("kviz_admin_set_paper_answer", {p_code: CFG.ADMIN_CODE, p_team_id: teamId, p_question_id: qid, p_chosen: chosen});
-  if(r.error) alert(r.error); refreshAdmin();
+  try{
+    const r = await rpc("kviz_admin_set_paper_answer", {p_code: CFG.ADMIN_CODE, p_team_id: teamId, p_question_id: qid, p_chosen: chosen});
+    if(r.error) alert("Odpověď se neuložila: " + rpcErrorText(r.error));
+  }catch(e){ alert("Chyba spojení s databází — odpověď se neuložila."); }
+  refreshAdmin();
 }
 function exportCSV(){
   const rows = [["tym","typ","kapitan","email","telefon","tema","otazka","zvoleno","spravne","body"]];
@@ -611,9 +839,9 @@ function renderAdminMedia(){
       h += '<p><b>'+esc(th.name)+' · '+q.position+'.</b> '+esc(q.text.slice(0,60))+' — '
          + (has ? '<span class="cnt ok">médium připojeno</span>' : '<span class="cnt bad">MÉDIUM CHYBÍ</span>') + '</p>';
       if(has){
-        if(q.media_type === "audio") h += '<audio controls src="'+esc(q.media_url)+'"></audio>';
-        if(q.media_type === "video") h += '<iframe class="video" style="width:min(560px,90vw);aspect-ratio:16/9;border:0" src="'+esc(q.media_url)+'" allowfullscreen></iframe>';
-        if(q.media_type === "image") h += '<img src="'+esc(q.media_url)+'" style="max-width:min(560px,90vw);border-radius:10px">';
+        if(q.media_type === "audio") h += '<audio controls preload="auto" src="'+esc(q.media_url)+'" style="width:min(700px,100%)"></audio>';
+        if(q.media_type === "video") h += '<iframe class="video" style="width:min(900px,100%);aspect-ratio:16/9;border:0;border-radius:12px" src="'+esc(q.media_url)+'" allowfullscreen></iframe>';
+        if(q.media_type === "image") h += '<img src="'+esc(q.media_url)+'" alt="Fotografie z filmu" style="width:min(900px,100%);height:auto;border-radius:12px;border:2px solid var(--gold)">';
       }
     });
   });
@@ -634,7 +862,10 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 route(); refresh();
-pollTimer = setInterval(()=>{ refresh(); if(adminUnlocked && !document.getElementById("view-sprava").classList.contains("hidden")) refreshAdmin(); }, 2000);
+// Správa se automaticky NEPŘEKRESLUJE — dřívější 2s obnovování mazalo rozepsané
+// formuláře (název papírového týmu, editace otázek) dřív, než je šlo odeslat.
+// Ve Správě se data obnovují tlačítkem „Obnovit data" a po každé akci.
+pollTimer = setInterval(()=>{ refresh(); }, 2000);
 </script>
 </body>
 </html>
