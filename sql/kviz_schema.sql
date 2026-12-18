@@ -553,16 +553,13 @@ alter function public.kviz_admin_delete_round(text, bigint) security definer set
 alter function public.kviz_admin_reset_round(text, bigint) security definer set search_path = public;
 grant execute on all functions in schema public to anon, authenticated;
 
--- SEED: ukázkové kolo 19. 12. 2026 — 8 témat × 3 ukázkové otázky
--- (pozice 1–3, lehké; ostré otázky doplní Marian ve Správě na 15/téma).
+-- SEED: ostré kolo 19. 12. 2026 — KOMPLETNÍ sada 120 otázek
+-- (8 témat × 15; pozice 1–5 lehké, 6–15 extrémně těžké; melodie 3 body,
+-- ostatní 1 bod). Obsah = schválený návrh v2 po věcné kontrole.
 -- Média melodií a fotografií jsou NAHRANÁ v balíčku webu (assets/media/,
--- neutrální názvy bez nápovědy, MP3 bez ID3 metadat) — melodie jsou
--- souvislé 58–60s úseky z oficiálních soundtrackových nahrávek na YouTube
--- (John Williams - Topic / Atlantic + Universal, CelineDionVEVO; ověřeno
--- přes YouTube oEmbed, bez opakování úseků), fotografie jsou skutečné
--- záběry z filmů z Wikimedia Commons;
--- trailery = oficiální YouTube
--- kanály studií (ověřeno přes YouTube oEmbed).
+-- neutrální názvy bez nápovědy, MP3 bez ID3 metadat; melodie jsou souvislé
+-- úseky z oficiálních soundtrackových nahrávek, fotografie skutečné záběry
+-- z filmů); trailery = oficiální YouTube kanály studií (ověřeno oEmbed).
 -- =====================================================================
 do $$
 declare
@@ -575,57 +572,153 @@ begin
 
   -- 1. Český film
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Český film', 1) returning id into v_th;
-  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points) values
-  (v_th, 1, 'easy', 'Kdo režíroval film Obecná škola?', '["Jiří Menzel","Jan Svěrák","Zdeněk Svěrák","Jan Hřebejk"]', 1, 'Obecnou školu natočil Jan Svěrák podle scénáře svého otce Zdeňka.', 1),
-  (v_th, 2, 'easy', 'Který český film získal Oscara za nejlepší cizojazyčný film?', '["Obecná škola","Kolja","Pelíšky","Musíme si pomáhat"]', 1, 'Kolja Jana Svěráka získal Oscara v roce 1997.', 1),
-  (v_th, 3, 'easy', 'Kdo hrál Kroupu staršího ve filmu Marečku, podejte mi pero!?', '["Josef Kemr","Rudolf Hrušínský","Jiří Sovák","Vladimír Menšík"]', 2, 'Kroupu staršího nezapomenutelně ztvárnil Jiří Sovák.', 1);
+  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
+  (v_th, 1, 'easy', 'Kdo hrál Bohuše ve filmu Dědictví aneb Kurvahošigutntág?', '["Bolek Polívka", "Josef Somr", "Pavel Zedníček", "Arnošt Goldflam"]', 0, 'Bohuše, který nečekaně zdědí jmění, ztvárnil Bolek Polívka.', 1, 'text', null),
+  (v_th, 2, 'easy', 'Kdo režíroval film Pelíšky?', '["Jan Svěrák", "Jan Hřebejk", "Jiří Menzel", "David Ondříček"]', 1, 'Pelíšky (1999) natočil Jan Hřebejk podle scénáře Petra Jarchovského.', 1, 'text', null),
+  (v_th, 3, 'easy', 'Která herečka hrála Popelku ve Třech oříšcích pro Popelku?', '["Libuše Šafránková", "Jana Brejchová", "Daniela Kolářová", "Marie Kyselková"]', 0, 'Popelku si v pohádce Václava Vorlíčka zahrála Libuše Šafránková.', 1, 'text', null),
+  (v_th, 4, 'easy', 'Jak se jmenuje řidič Pávek ve Vesničko má středisková?', '["Otík", "Karel", "Josef", "Tonda"]', 1, 'Řidič se jmenuje Karel Pávek, hrál ho Marián Labuda; Otík byl jeho závozník.', 1, 'text', null),
+  (v_th, 5, 'easy', 'Kdo hrál violoncellistu Louku ve filmu Kolja?', '["Zdeněk Svěrák", "Jiří Bartoška", "Josef Abrhám", "Bolek Polívka"]', 0, 'Louku hrál Zdeněk Svěrák, autor scénáře oscarového filmu svého syna Jana.', 1, 'text', null),
+  (v_th, 6, 'hard', 'Kdo byl kameramanem filmu Ostře sledované vlaky?', '["Miroslav Ondříček", "Jaromír Šofr", "Jan Kališ", "Bedřich Baťka"]', 1, 'Za kamerou oscarového snímku Jiřího Menzela stál Jaromír Šofr.', 1, 'text', null),
+  (v_th, 7, 'hard', 'Podle románu kterého autora vznikl Spalovač mrtvol?', '["Bohumil Hrabal", "Milan Kundera", "Josef Škvorecký", "Ladislav Fuks"]', 3, 'Předlohou filmu Juraje Herze je stejnojmenný román Ladislava Fukse.', 1, 'text', null),
+  (v_th, 8, 'hard', 'Ve kterém roce měla premiéru Věra Chytilová se Sedmikráskami?', '["1966", "1963", "1969", "1972"]', 0, 'Sedmikrásky měly premiéru v roce 1966 a patří k vrcholům československé nové vlny.', 1, 'text', null),
+  (v_th, 9, 'hard', 'Kdo ztvárnil Otíka ve Vesničko má středisková?', '["Marián Labuda", "Rudolf Hrušínský", "János Bán", "Petr Čepek"]', 2, 'Otíka Rákosníka hrál maďarský herec János Bán.', 1, 'text', null),
+  (v_th, 10, 'hard', 'Kdo napsal scénář k filmu Vrchní, prchni?', '["Ladislav Smoljak", "Zdeněk Svěrák", "Jiří Menzel", "Jaroslav Papoušek"]', 1, 'Scénář napsal Zdeněk Svěrák, který si ve filmu zahrál i roli spisovatele Krásy.', 1, 'text', null),
+  (v_th, 11, 'hard', 'Film Obchod na korze získal Oscara v kategorii…?', '["nejlepší režie", "nejlepší kamera", "nejlepší scénář", "nejlepší cizojazyčný film"]', 3, 'Obchod na korze Jána Kadára a Elmara Klose získal Oscara za nejlepší cizojazyčný film (1966).', 1, 'text', null),
+  (v_th, 12, 'hard', 'Kdo režíroval film Marketa Lazarová?', '["Karel Kachyňa", "Vojtěch Jasný", "František Vláčil", "Evald Schorm"]', 2, 'Marketu Lazarovou natočil František Vláčil podle románu Vladislava Vančury.', 1, 'text', null),
+  (v_th, 13, 'hard', 'Podle které knihy Bohumila Hrabala vznikly Slavnosti sněženek?', '["Ostře sledované vlaky", "Postřižiny", "Příliš hlučná samota", "Slavnosti sněženek"]', 3, 'Film Jiřího Menzela vychází ze stejnojmenné Hrabalovy knihy povídek Slavnosti sněženek.', 1, 'text', null),
+  (v_th, 14, 'hard', 'Kdo režíroval Cestu do pravěku (1955)?', '["Jiří Trnka", "Hermína Týrlová", "Karel Zeman", "Břetislav Pojar"]', 2, 'Cestu do pravěku, průkopnický trikový film, natočil Karel Zeman.', 1, 'text', null),
+  (v_th, 15, 'hard', 'Kdo složil hudbu k filmu Adéla ještě nevečeřela?', '["Karel Svoboda", "Petr Hapka", "Zdeněk Liška", "Luboš Fišer"]', 3, 'Hudbu k parodii Oldřicha Lipského složil Luboš Fišer.', 1, 'text', null);
 
   -- 2. Hollywood
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Hollywood', 2) returning id into v_th;
-  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points) values
-  (v_th, 1, 'easy', 'Kdo hrál Jacka Dawsona ve filmu Titanic?', '["Leonardo DiCaprio","Brad Pitt","Matt Damon","Tom Cruise"]', 0, 'Jacka si zahrál Leonardo DiCaprio.', 1),
-  (v_th, 2, 'easy', 'Kdo režíroval Jurský park?', '["James Cameron","Steven Spielberg","Ridley Scott","Peter Jackson"]', 1, 'Jurský park natočil Steven Spielberg (1993).', 1),
-  (v_th, 3, 'easy', 'Jak se jmenuje planeta, na které se odehrává Avatar?', '["Tatooine","Arrakis","Pandora","Krypton"]', 2, 'Děj Avatara se odehrává na Pandoře.', 1);
+  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
+  (v_th, 1, 'easy', 'Kdo hrál Jacka ve filmu Titanic?', '["Brad Pitt", "Matt Damon", "Leonardo DiCaprio", "Tom Cruise"]', 2, 'Jacka Dawsona ztvárnil Leonardo DiCaprio.', 1, 'text', null),
+  (v_th, 2, 'easy', 'Jak se jmenuje škola Harryho Pottera?', '["Kruval", "Krásnohůlky", "Bradavice", "Ilvermorny"]', 2, 'Harry studuje na Škole čar a kouzel v Bradavicích.', 1, 'text', null),
+  (v_th, 3, 'easy', 'Kdo hrál Nea v Matrixu?', '["Keanu Reeves", "Johnny Depp", "Will Smith", "Nicolas Cage"]', 0, 'Nea, vlastním jménem Thomase Andersona, hrál Keanu Reeves.', 1, 'text', null),
+  (v_th, 4, 'easy', 'Kdo režíroval Jurský park?', '["James Cameron", "Tim Burton", "Ridley Scott", "Steven Spielberg"]', 3, 'Jurský park natočil Steven Spielberg (1993).', 1, 'text', null),
+  (v_th, 5, 'easy', 'Jak se civilně jmenuje Iron Man?', '["Steve Rogers", "Bruce Banner", "Clint Barton", "Tony Stark"]', 3, 'Iron Man je miliardář a vynálezce Tony Stark.', 1, 'text', null),
+  (v_th, 6, 'hard', 'Kdo byl kameramanem filmu Občan Kane?', '["Gregg Toland", "John Alton", "James Wong Howe", "Stanley Cortez"]', 0, 'Průkopnickou kameru s velkou hloubkou ostrosti natočil Gregg Toland.', 1, 'text', null),
+  (v_th, 7, 'hard', 'Který film získal prvního Oscara za nejlepší film (1929)?', '["Svítání", "Zpěvák jazzu", "Křídla (Wings)", "Dav"]', 2, 'Prvním držitelem Oscara za nejlepší film jsou válečná Křídla (Wings, 1927).', 1, 'text', null),
+  (v_th, 8, 'hard', 'Kdo složil hudbu k filmu Psycho (1960)?', '["Max Steiner", "Bernard Herrmann", "Erich Wolfgang Korngold", "Franz Waxman"]', 1, 'Slavné smyčcové vřískání z Psycha složil Bernard Herrmann.', 1, 'text', null),
+  (v_th, 9, 'hard', 'Kdo hrál Samuela „Sama“ Spadea v Maltézském sokolovi?', '["James Cagney", "Humphrey Bogart", "Edward G. Robinson", "George Raft"]', 1, 'Detektiva Sama Spadea ztvárnil Humphrey Bogart.', 1, 'text', null),
+  (v_th, 10, 'hard', 'Která herečka získala nejvíce Oscarů za herectví?', '["Meryl Streep", "Ingrid Bergman", "Bette Davis", "Katharine Hepburn"]', 3, 'Katharine Hepburn získala rekordní čtyři Oscary za hlavní roli.', 1, 'text', null),
+  (v_th, 11, 'hard', 'Kdo režíroval film Vertigo?', '["Billy Wilder", "John Ford", "Howard Hawks", "Alfred Hitchcock"]', 3, 'Vertigo (1958) natočil mistr napětí Alfred Hitchcock.', 1, 'text', null),
+  (v_th, 12, 'hard', 'Ve kterém roce vyšel film Kmotr?', '["1970", "1972", "1974", "1976"]', 1, 'Kmotr Francise Forda Coppoly měl premiéru v roce 1972.', 1, 'text', null),
+  (v_th, 13, 'hard', 'Kdo byl střihačem filmu Čelisti?', '["Thelma Schoonmaker", "Verna Fields", "Dede Allen", "Anne V. Coates"]', 1, 'Čelisti stříhala Verna Fields a za střih získala Oscara.', 1, 'text', null),
+  (v_th, 14, 'hard', 'Který skladatel napsal hudbu k filmu Lawrence z Arábie?', '["Maurice Jarre", "Jerry Goldsmith", "Elmer Bernstein", "Miklós Rózsa"]', 0, 'Hudbu složil Maurice Jarre a získal za ni Oscara.', 1, 'text', null),
+  (v_th, 15, 'hard', 'Kdo hrál Attica Finche ve filmu Jako zabít ptáčka?', '["James Stewart", "Henry Fonda", "Gregory Peck", "Spencer Tracy"]', 2, 'Attica Finche hrál Gregory Peck a za roli získal Oscara.', 1, 'text', null);
 
   -- 3. Pohádky a animace
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Pohádky a animace', 3) returning id into v_th;
-  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points) values
-  (v_th, 1, 'easy', 'Jak se jmenuje sněhulák z Ledového království?', '["Sven","Olaf","Kristoff","Hans"]', 1, 'Sněhulák se jmenuje Olaf.', 1),
-  (v_th, 2, 'easy', 'Která pohádková hrdinka ztratí na plese střevíček?', '["Sněhurka","Šípková Růženka","Popelka","Zlatovláska"]', 2, 'Střevíček ztrácí Popelka.', 1),
-  (v_th, 3, 'easy', 'Jak se jmenuje kovboj z Příběhu hraček (Toy Story)?', '["Buzz Rakeťák","Woody","Jessie","Forky"]', 1, 'Kovboj je Woody, Buzz je kosmonaut.', 1);
+  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
+  (v_th, 1, 'easy', 'Jak se jmenuje otec Simby ve Lvím králi?', '["Mufasa", "Scar", "Rafiki", "Timon"]', 0, 'Simbův otec, král Mufasa, zahyne po zradě svého bratra Scara.', 1, 'text', null),
+  (v_th, 2, 'easy', 'Jaké zvíře je Nemo?', '["mořský koník", "klaun očkatý", "žralok", "tuňák"]', 1, 'Nemo je klaun očkatý, oranžová rybka s bílými pruhy.', 1, 'text', null),
+  (v_th, 3, 'easy', 'Kdo vytvořil Krtečka?', '["Jiří Trnka", "Adolf Born", "Hermína Týrlová", "Zdeněk Miler"]', 3, 'Krtečka vymyslel a nakreslil Zdeněk Miler, poprvé se objevil v roce 1957.', 1, 'text', null),
+  (v_th, 4, 'easy', 'Jak se jmenuje sestra Elsy v Ledovém království?', '["Merida", "Anna", "Vaiana", "Rapunzel"]', 1, 'Elsinou mladší sestrou je princezna Anna.', 1, 'text', null),
+  (v_th, 5, 'easy', 'Kdo je věrný společník Shreka?', '["Osel", "Perníček", "Kocour v botách", "Lord Farquaad"]', 0, 'Shrekovým upovídaným společníkem je Osel.', 1, 'text', null),
+  (v_th, 6, 'hard', 'Které studio natočilo Sněhurku a sedm trpaslíků (1937)?', '["Warner Bros.", "Walt Disney", "MGM", "Fleischer Studios"]', 1, 'První celovečerní animovaný film vznikl ve studiu Walt Disney.', 1, 'text', null),
+  (v_th, 7, 'hard', 'Kdo namluvil v originále Woodyho v Toy Story?', '["Tim Allen", "Billy Crystal", "Tom Hanks", "Robin Williams"]', 2, 'Woodyho v originále mluví Tom Hanks; Buzze Rakeťáka Tim Allen.', 1, 'text', null),
+  (v_th, 8, 'hard', 'Kdo režíroval japonský animovaný film Cesta do fantazie?', '["Mamoru Hosoda", "Makoto Šinkai", "Satoshi Kon", "Hajao Mijazaki"]', 3, 'Cestu do fantazie natočil Hajao Mijazaki ze studia Ghibli.', 1, 'text', null),
+  (v_th, 9, 'hard', 'Ve kterém roce vznikl první celovečerní animovaný film Disneyho?', '["1940", "1937", "1942", "1934"]', 1, 'Sněhurka a sedm trpaslíků měla premiéru v roce 1937.', 1, 'text', null),
+  (v_th, 10, 'hard', 'Kdo složil hudbu k filmu Kráska a zvíře (1991)?', '["Hans Zimmer", "Randy Newman", "Danny Elfman", "Alan Menken"]', 3, 'Hudbu a písně složil Alan Menken, texty napsal Howard Ashman.', 1, 'text', null),
+  (v_th, 11, 'hard', 'Jak se jmenuje český animovaný film Jiřího Trnky z roku 1949 o císaři?', '["Staré pověsti české", "Bajaja", "Císařův slavík", "Špalíček"]', 2, 'Císařův slavík je Trnkova adaptace Andersenovy pohádky z roku 1949.', 1, 'text', null),
+  (v_th, 12, 'hard', 'Který herec propůjčil v originále hlas lordu Farquaadovi ve Shrekovi?', '["Alan Rickman", "Jeremy Irons", "John Lithgow", "Tim Curry"]', 2, 'Záporáka lorda Farquaada v originále namluvil John Lithgow.', 1, 'text', null),
+  (v_th, 13, 'hard', 'Který animovaný film jako první získal nominaci na Oscara za nejlepší film (1991)?', '["Lví král", "Aladin", "Malá mořská víla", "Kráska a zvíře"]', 3, 'Kráska a zvíře byla prvním animovaným filmem nominovaným na Oscara za nejlepší film.', 1, 'text', null),
+  (v_th, 14, 'hard', 'Kdo vytvořil postavu Ferdy Mravence?', '["Ondřej Sekora", "Josef Lada", "Adolf Born", "Zdeněk Miler"]', 0, 'Ferdu Mravence vytvořil spisovatel a ilustrátor Ondřej Sekora.', 1, 'text', null),
+  (v_th, 15, 'hard', 'Které studio stojí za filmem Wallace a Gromit: Prokletí králíkodlaka?', '["Pixar", "Laika", "Aardman", "DreamWorks"]', 2, 'Wallace a Gromit vznikají v britském studiu Aardman technikou stop motion.', 1, 'text', null);
 
   -- 4. KVIFF – Karlovy Vary
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'KVIFF – Karlovy Vary', 4) returning id into v_th;
-  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points) values
-  (v_th, 1, 'easy', 'Jak se jmenuje hlavní cena karlovarského festivalu?', '["Zlatá palma","Křišťálový glóbus","Zlatý medvěd","Český lev"]', 1, 'Hlavní cenou KVIFF je Křišťálový glóbus.', 1),
-  (v_th, 2, 'easy', 'Která budova je srdcem festivalu a hlavním kinosálem?', '["Grandhotel Pupp","Hotel Thermal","Městské divadlo","Lázně I"]', 1, 'Centrem festivalu je Hotel Thermal s Velkým sálem.', 1),
-  (v_th, 3, 'easy', 'Ve kterém roce se konal první ročník karlovarského festivalu?', '["1946","1959","1968","1994"]', 0, 'První ročník proběhl v roce 1946, část tehdy i v Mariánských Lázních.', 1);
+  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
+  (v_th, 1, 'easy', 'Ve kterém městě se KVIFF koná?', '["Mariánské Lázně", "Františkovy Lázně", "Karlovy Vary", "Luhačovice"]', 2, 'Festival se koná v Karlových Varech; úplně první ročník 1946 hostily Mariánské Lázně.', 1, 'text', null),
+  (v_th, 2, 'easy', 'Jak se jmenuje hlavní cena festivalu?', '["Zlatý medvěd", "Křišťálový glóbus", "Zlatá palma", "Stříbrný lev"]', 1, 'Hlavní cenou je Křišťálový glóbus, udělovaný od roku 1948.', 1, 'text', null),
+  (v_th, 3, 'easy', 'V jakém ročním období se festival obvykle koná?', '["na jaře", "v létě", "na podzim", "v zimě"]', 1, 'KVIFF probíhá tradičně začátkem léta, na přelomu června a července.', 1, 'text', null),
+  (v_th, 4, 'easy', 'Který hotel je centrem festivalu?', '["Grandhotel Pupp", "Hotel Imperial", "Hotel Richmond", "Hotel Thermal"]', 3, 'Centrem festivalu je Hotel Thermal s Velkým sálem.', 1, 'text', null),
+  (v_th, 5, 'easy', 'Co znamená zkratka KVIFF?', '["Karlovy Vary International Film Festival", "Karlovarský festival filmových fanoušků", "Klub varských filmových tvůrců", "Karlovy Vary Independent Film Forum"]', 0, 'KVIFF = Karlovy Vary International Film Festival.', 1, 'text', null),
+  (v_th, 6, 'hard', 'Ve kterém roce se konal první ročník festivalu?', '["1948", "1950", "1946", "1956"]', 2, 'První ročník proběhl v roce 1946, soutěžní je festival od roku 1948.', 1, 'text', null),
+  (v_th, 7, 'hard', 'Který film získal první Křišťálový glóbus v roce 1948?', '["Pád Berlína", "Poslední etapa", "Rozmarné léto", "Obžalovaný"]', 1, 'První glóbus získal polský film Poslední etapa (Ostatni etap) Wandy Jakubowské.', 1, 'text', null),
+  (v_th, 8, 'hard', 'Který československý film vyhrál hlavní cenu v roce 1968?', '["Rozmarné léto", "Ostře sledované vlaky", "Sedmikrásky", "Hoří, má panenko"]', 0, 'V roce 1968 zvítězilo Rozmarné léto Jiřího Menzela.', 1, 'text', null),
+  (v_th, 9, 'hard', 'Který český film získal Křišťálový glóbus v roce 2017?', '["Masaryk", "Po strništi bos", "Křižáček", "Bába z ledu"]', 2, 'V roce 2017 vyhrál Křižáček Václava Kadrnky.', 1, 'text', null),
+  (v_th, 10, 'hard', 'Kdo režíroval vítězný film roku 2025 Raději zešílet v divočině?', '["Jiří Mádl", "Miro Remo", "Ondřej Provazník", "Adam Martinec"]', 1, 'Vítězný film 59. ročníku natočil slovenský dokumentarista Miro Remo.', 1, 'text', null),
+  (v_th, 11, 'hard', 'Který film vyhrál 60. ročník KVIFF v roce 2026?', '["Sbormistr", "Mord", "Vlny", "Padlé ovoce"]', 3, 'Jubilejní 60. ročník vyhrálo myanmarsko-česko-francouzské drama Padlé ovoce.', 1, 'text', null),
+  (v_th, 12, 'hard', 'Kdo režíroval vítězné Padlé ovoce (2026)?', '["Mark Cousins", "Stephan Komandarev", "Aung Phyoe", "Radu Jude"]', 2, 'Padlé ovoce je celovečerní debut myanmarského režiséra Aunga Phyoea.', 1, 'text', null),
+  (v_th, 13, 'hard', 'Která karlovarská sklárna vyrábí sošku Křišťálového glóbu?', '["Moser", "Crystalex", "Rückl", "Bomma"]', 0, 'Sošky od roku 2000 vyrábí karlovarská sklárna Moser.', 1, 'text', null),
+  (v_th, 14, 'hard', 'Do které kategorie FIAPF festival patří?', '["A", "B", "C", "D"]', 0, 'KVIFF je soutěžní festival nejvyšší kategorie A federace FIAPF.', 1, 'text', null),
+  (v_th, 15, 'hard', 'Který film vyhrál KVIFF v roce 2024?', '["Lekce Blagy", "Raději zešílet v divočině", "Otec", "Náhlý záblesk hlubších věcí"]', 3, 'V roce 2024 zvítězil dokument Marka Cousinse Náhlý záblesk hlubších věcí.', 1, 'text', null);
 
-  -- 5. Filmové melodie (3 body, audio)
+  -- 5. Filmové melodie (3 body)
   insert into public.kviz_themes (round_id, name, position, is_melody) values (v_round, 'Filmové melodie', 5, true) returning id into v_th;
   insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
-  (v_th, 1, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Pán prstenů","Harry Potter a Kámen mudrců","Hvězdné války","Piráti z Karibiku"]', 1, 'Znělo Hedvigino téma Johna Williamse z Harryho Pottera.', 3, 'audio', 'assets/media/melodie-01.mp3'),
-  (v_th, 2, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Jurský park","King Kong","Čelisti","Indiana Jones"]', 0, 'Znělo hlavní téma Johna Williamse z Jurského parku.', 3, 'audio', 'assets/media/melodie-02.mp3'),
-  (v_th, 3, 'easy', 'Ze kterého filmu je píseň, která právě zní z plátna?', '["Top Gun","Titanic","Armageddon","Pearl Harbor"]', 1, 'Zněla My Heart Will Go On od Céline Dion z Titanicu.', 3, 'audio', 'assets/media/melodie-03.mp3');
+  (v_th, 1, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Pán prstenů", "Harry Potter a Kámen mudrců", "Letopisy Narnie", "Fantastická zvířata"]', 1, 'Znělo Hedvigino téma Johna Williamse z Harryho Pottera.', 3, 'audio', 'assets/media/melodie-01.mp3'),
+  (v_th, 2, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Star Trek", "Avatar", "Star Wars", "Duna"]', 2, 'Zněl slavný Main Title Johna Williamse z Hvězdných válek.', 3, 'audio', 'assets/media/melodie-04.mp3'),
+  (v_th, 3, 'easy', 'Ze kterého filmu je píseň, která právě zní z plátna?', '["Pearl Harbor", "Titanic", "Armageddon", "Pretty Woman"]', 1, 'Zněla My Heart Will Go On od Céline Dion z Titanicu.', 3, 'audio', 'assets/media/melodie-03.mp3'),
+  (v_th, 4, 'easy', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Mission: Impossible", "James Bond", "Agent bez minulosti", "Rychle a zběsile"]', 1, 'Znělo ikonické James Bond Theme, neodmyslitelné od agenta 007.', 3, 'audio', 'assets/media/melodie-05.mp3'),
+  (v_th, 5, 'easy', 'Z jaké pohádky je píseň, která právě zní z plátna?', '["Pyšná princezna", "Byl jednou jeden král…", "Princezna se zlatou hvězdou", "Tři oříšky pro Popelku"]', 3, 'Zněla píseň Kdepak, ty ptáčku, hnízdo máš Karla Svobody a Karla Gotta z Tří oříšků pro Popelku.', 3, 'audio', 'assets/media/melodie-06.mp3'),
+  (v_th, 6, 'hard', 'Kdo složil melodii, kterou právě slyšíte?', '["Ennio Morricone", "John Williams", "Hans Zimmer", "Howard Shore"]', 0, 'Hlavní téma Hodného, zlého a ošklivého složil Ennio Morricone.', 3, 'audio', 'assets/media/melodie-07.mp3'),
+  (v_th, 7, 'hard', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Nedotknutelní", "Choristé", "Amélie z Montmartru", "Umělec"]', 2, 'Zněla La Valse d''Amélie Yanna Tiersena z Amélie z Montmartru.', 3, 'audio', 'assets/media/melodie-08.mp3'),
+  (v_th, 8, 'hard', 'Kdo složil hudbu, kterou právě slyšíte?', '["Danny Elfman", "Thomas Newman", "James Horner", "Alan Silvestri"]', 1, 'Skladbu Dead Already z Americké krásy složil Thomas Newman.', 3, 'audio', 'assets/media/melodie-09.mp3'),
+  (v_th, 9, 'hard', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Schindlerův seznam", "Pianista", "Život je krásný", "Chlapec v pruhovaném pyžamu"]', 0, 'Znělo hlavní téma Johna Williamse ze Schindlerova seznamu, housle Itzhak Perlman.', 3, 'audio', 'assets/media/melodie-10.mp3'),
+  (v_th, 10, 'hard', 'Kdo složil hudbu, kterou právě slyšíte?', '["Jóhann Jóhannsson", "Max Richter", "Hans Zimmer", "Ludovico Einaudi"]', 2, 'Hudbu k Interstellaru, včetně varhanní No Time for Caution, složil Hans Zimmer.', 3, 'audio', 'assets/media/melodie-11.mp3'),
+  (v_th, 11, 'hard', 'Z jakého filmu je píseň, která právě zní z plátna?', '["Whiplash", "Mamma Mia!", "Pomáda", "La La Land"]', 3, 'Zněla City of Stars z muzikálu La La Land.', 3, 'audio', 'assets/media/melodie-12.mp3'),
+  (v_th, 12, 'hard', 'Kdo složil hudbu, kterou právě slyšíte?', '["Vangelis", "Jean-Michel Jarre", "Tangerine Dream", "Giorgio Moroder"]', 0, 'Závěrečné titulky Blade Runnera doprovází hudba Vangelise.', 3, 'audio', 'assets/media/melodie-13.mp3'),
+  (v_th, 13, 'hard', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Muž z Acapulca", "Četník ze Saint Tropez", "Fantomas", "Růžový panter"]', 3, 'Znělo slavné saxofonové téma Henryho Manciniho z Růžového pantera.', 3, 'audio', 'assets/media/melodie-14.mp3'),
+  (v_th, 14, 'hard', 'Kdo složil hudbu, kterou právě slyšíte?', '["David Lynch", "Trent Reznor", "Clint Mansell", "Angelo Badalamenti"]', 3, 'Hlavní téma Modrého sametu složil Angelo Badalamenti.', 3, 'audio', 'assets/media/melodie-15.mp3'),
+  (v_th, 15, 'hard', 'Z jakého filmu je melodie, která právě zní z plátna?', '["Gauneři", "Jackie Brown", "Pulp Fiction", "Kill Bill"]', 2, 'Zněla Misirlou Dicka Dalea, úvodní skladba Pulp Fiction.', 3, 'audio', 'assets/media/melodie-16.mp3');
 
-  -- 6. Trailery (video, YouTube oficiální kanály)
+  -- 6. Trailery
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Trailery', 6) returning id into v_th;
   insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
-  (v_th, 1, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Duna: Část druhá","Oppenheimer","Barbie","Napoleon"]', 0, 'Běžel oficiální trailer Warner Bros. k Duně: Části druhé.', 1, 'video', 'https://www.youtube.com/embed/Way9Dexny3w'),
-  (v_th, 2, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Duna: Část druhá","Oppenheimer","Barbie","Zabijáci rozkvetlého měsíce"]', 1, 'Běžel trailer Universal Pictures k filmu Oppenheimer.', 1, 'video', 'https://www.youtube.com/embed/uYPbbksJxIg'),
-  (v_th, 3, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Wonka","Oppenheimer","Barbie","Duna: Část druhá"]', 2, 'Běžel hlavní trailer Warner Bros. k filmu Barbie.', 1, 'video', 'https://www.youtube.com/embed/pBk4NYhWNMM');
+  (v_th, 1, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Avatar", "Star Wars", "Duna", "Matrix"]', 2, 'Běžel trailer Duny (2021) Denise Villeneuvea.', 1, 'video', 'https://www.youtube.com/embed/8g18jFHCLXk'),
+  (v_th, 2, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Obecná škola", "Pupendo", "Kolja", "Pelíšky"]', 3, 'Běžel trailer Pelíšků Jana Hřebejka.', 1, 'video', 'https://www.youtube.com/embed/CwQOncE8O6k'),
+  (v_th, 3, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Titanic", "Avatar", "Terminátor", "Jurský park"]', 3, 'Běžel trailer Jurského parku Stevena Spielberga.', 1, 'video', 'https://www.youtube.com/embed/_jKEqDKpJLw'),
+  (v_th, 4, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Pán prstenů", "Harry Potter a Kámen mudrců", "Letopisy Narnie", "Hobit"]', 1, 'Běžel trailer Harryho Pottera a Kamene mudrců.', 1, 'video', 'https://www.youtube.com/embed/l91Km49W9qI'),
+  (v_th, 5, 'easy', 'Který film představuje trailer, který právě běží na plátně?', '["Madagaskar", "Doba ledová", "Lví král", "Shrek"]', 2, 'Běžel trailer původního animovaného Lvího krále (1994).', 1, 'video', 'https://www.youtube.com/embed/lFzVJEksoDY'),
+  (v_th, 6, 'hard', 'Kdo režíroval film z traileru, který právě běžel na plátně?', '["Christopher Nolan", "Denis Villeneuve", "Ridley Scott", "Alfonso Cuarón"]', 0, 'Počátek natočil Christopher Nolan.', 1, 'video', 'https://www.youtube.com/embed/JE9z-gy4De4'),
+  (v_th, 7, 'hard', 'Ve kterém roce měl film z traileru premiéru?', '["1979", "1982", "1984", "1986"]', 0, 'Vetřelec Ridleyho Scotta měl premiéru v roce 1979.', 1, 'video', 'https://www.youtube.com/embed/OjfRhwn-4fw'),
+  (v_th, 8, 'hard', 'Kdo hrál hlavní roli ve filmu z traileru?', '["Robert De Niro", "Marlon Brando", "Al Pacino", "Jack Nicholson"]', 1, 'Dona Vita Corleoneho v Kmotrovi hrál Marlon Brando.', 1, 'video', 'https://www.youtube.com/embed/UaVTIH8mujA'),
+  (v_th, 9, 'hard', 'Kdo režíroval film z traileru, který právě běžel na plátně?', '["Miloš Forman", "Jiří Menzel", "Věra Chytilová", "Jan Němec"]', 0, 'Hoří, má panenko natočil Miloš Forman.', 1, 'video', 'https://www.youtube.com/embed/GfJI4LzLBUw'),
+  (v_th, 10, 'hard', 'Který skladatel napsal hudbu k filmu z traileru?', '["John Williams", "Hans Zimmer", "Howard Shore", "James Horner"]', 2, 'Hudbu k Pánu prstenů složil Howard Shore.', 1, 'video', 'https://www.youtube.com/embed/_nZdmwHrcnw'),
+  (v_th, 11, 'hard', 'Ve kterém roce měl film z traileru premiéru?', '["1995", "1996", "1993", "1994"]', 3, 'Pulp Fiction Quentina Tarantina mělo premiéru v roce 1994.', 1, 'video', 'https://www.youtube.com/embed/tGpTpVyI_OQ'),
+  (v_th, 12, 'hard', 'Kdo hrál hlavní ženskou roli ve filmu z traileru?', '["Jodie Foster", "Sigourney Weaver", "Linda Hamilton", "Carrie Fisher"]', 1, 'Ellen Ripleyovou ve Vetřelcích hrála Sigourney Weaver.', 1, 'video', 'https://www.youtube.com/embed/Ahi3JNdCD2U'),
+  (v_th, 13, 'hard', 'Kdo režíroval film z traileru, který právě běžel na plátně?', '["Petr Zelenka", "Jan Hřebejk", "David Ondříček", "Saša Gedeon"]', 2, 'Samotáře natočil David Ondříček.', 1, 'video', 'https://www.youtube.com/embed/701Mcww1bUc'),
+  (v_th, 14, 'hard', 'Která země je hlavní koprodukční zemí filmu z traileru?', '["Francie", "Německo", "Itálie", "Velká Británie"]', 3, 'Trainspotting je britský film Dannyho Boyla.', 1, 'video', 'https://www.youtube.com/embed/KhGT6itWByA'),
+  (v_th, 15, 'hard', 'Kdo byl kameramanem filmu z traileru?', '["Roger Deakins", "Hoyte van Hoytema", "Emmanuel Lubezki", "Wally Pfister"]', 1, 'Interstellar natáčel kameraman Hoyte van Hoytema.', 1, 'video', 'https://www.youtube.com/embed/2LqzF5WauAw');
 
-  -- 7. Fotografie z filmu (skutečné záběry, Wikimedia Commons)
+  -- 7. Fotografie z filmu
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Fotografie z filmu', 7) returning id into v_th;
   insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
-  (v_th, 1, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Drákula","Nosferatu","Frankenstein","Kabinet doktora Caligariho"]', 1, 'Na záběru hrabě Orlok vstává z rakve — Nosferatu (1922).', 1, 'image', 'assets/media/foto-01.jpg'),
-  (v_th, 2, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Metropolis","Moderní doba","Křižník Potěmkin","Občan Kane"]', 0, 'Postava Smrti v katedrále — Metropolis Fritze Langa (1927).', 1, 'image', 'assets/media/foto-02.jpg'),
-  (v_th, 3, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Metropolis","Křižník Potěmkin","Nosferatu","Intolerance"]', 1, 'Slavný kočárek na oděských schodech — Křižník Potěmkin (1925).', 1, 'image', 'assets/media/foto-03.jpg');
+  (v_th, 1, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Titanic", "Avatar", "Gladiátor", "Statečné srdce"]', 0, 'Jack a Rose na přídi Titanicu — nejslavnější záběr filmu Jamese Camerona.', 1, 'image', 'assets/media/foto-04.jpg'),
+  (v_th, 2, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Harry Potter", "Pán prstenů", "Hobit", "Letopisy Narnie"]', 1, 'Frodo a Sam na cestě do Mordoru — Společenstvo Prstenu.', 1, 'image', 'assets/media/foto-05.jpg'),
+  (v_th, 3, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Kolja", "Pelíšky", "Obecná škola", "Pupendo"]', 1, 'Rodina Šebkových u vánočního stromku v Pelíšcích.', 1, 'image', 'assets/media/foto-06.jpg'),
+  (v_th, 4, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Star Wars", "Star Trek", "Strážci Galaxie", "Avatar"]', 0, 'Darth Vader, temný pán ze Star Wars.', 1, 'image', 'assets/media/foto-07.jpg'),
+  (v_th, 5, 'easy', 'Z jakého filmu pochází fotografie na plátně?', '["Pyšná princezna", "Tři oříšky pro Popelku", "Princezna se zlatou hvězdou", "Byl jednou jeden král…"]', 1, 'Popelka Libuše Šafránkové na koni v zasněženém lese.', 1, 'image', 'assets/media/foto-08.jpg'),
+  (v_th, 6, 'hard', 'Kdo je na fotografii v roli?', '["Josef Kemr jako děda Komárek", "Vladimír Menšík jako Bohouš", "Rudolf Hrušínský jako Kopfrkingl", "Jiří Sovák jako Kroupa"]', 2, 'Roman Kopfrkingl v podání Rudolfa Hrušínského ve Spalovači mrtvol.', 1, 'image', 'assets/media/foto-09.jpg'),
+  (v_th, 7, 'hard', 'Z jakého filmu pochází fotografie na plátně?', '["O slavnosti a hostech", "Marketa Lazarová", "Sedmikrásky", "Údolí včel"]', 2, 'Marie I a Marie II, hrdinky Sedmikrásek Věry Chytilové.', 1, 'image', 'assets/media/foto-10.jpg'),
+  (v_th, 8, 'hard', 'Kdo režíroval film na fotografii?', '["Alfred Hitchcock", "Billy Wilder", "John Ford", "Orson Welles"]', 3, 'Občana Kanea natočil jako svůj debut Orson Welles.', 1, 'image', 'assets/media/foto-11.jpg'),
+  (v_th, 9, 'hard', 'Z jakého filmu pochází fotografie na plátně?', '["Solaris", "Blade Runner", "2001: Vesmírná odysea", "Vetřelec"]', 2, 'Záběr z Vesmírné odysey Stanleyho Kubricka.', 1, 'image', 'assets/media/foto-12.jpg'),
+  (v_th, 10, 'hard', 'Kdo je herec na fotografii?', '["Takashi Shimura", "Tatsuya Nakadai", "Ken Takakura", "Toshiro Mifune"]', 3, 'Toshiro Mifune jako Kikuchiyo v Sedmi samurajích Akiry Kurosawy.', 1, 'image', 'assets/media/foto-13.jpg'),
+  (v_th, 11, 'hard', 'Z jakého filmu pochází fotografie na plátně?', '["Ostře sledované vlaky", "Rozmarné léto", "Slavnosti sněženek", "Postřižiny"]', 0, 'Výpravčí elév Miloš Hrma z Ostře sledovaných vlaků.', 1, 'image', 'assets/media/foto-14.jpg'),
+  (v_th, 12, 'hard', 'Kdo byl kameramanem filmu na fotografii?', '["Gunnar Fischer", "Sven Nykvist", "Vilmos Zsigmond", "László Kovács"]', 1, 'Personu Ingmara Bergmana natáčel jeho dvorní kameraman Sven Nykvist.', 1, 'image', 'assets/media/foto-15.jpg'),
+  (v_th, 13, 'hard', 'Z jakého filmu pochází fotografie na plátně?', '["Sladký život", "Amarcord", "8½", "Silnice"]', 0, 'Anita Ekbergová ve fontáně di Trevi — Sladký život Federica Felliniho.', 1, 'image', 'assets/media/foto-16.jpg'),
+  (v_th, 14, 'hard', 'Kdo režíroval film na fotografii?', '["Jiří Trnka", "Hermína Týrlová", "Karel Zeman", "Břetislav Pojar"]', 2, 'Vynález zkázy natočil průkopník trikového filmu Karel Zeman.', 1, 'image', 'assets/media/foto-17.jpg'),
+  (v_th, 15, 'hard', 'Z jakého filmu pochází fotografie na plátně?', '["Kabinet doktora Caligariho", "Nosferatu", "M – vrah mezi námi", "Metropolis"]', 3, 'Robotická Maria z Metropolis Fritze Langa (1927).', 1, 'image', 'assets/media/foto-18.jpg');
 
   -- 8. Filmy v emoji
   insert into public.kviz_themes (round_id, name, position) values (v_round, 'Filmy v emoji', 8) returning id into v_th;
-  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type) values
-  (v_th, 1, 'easy', '🦁👑 Který film skrývají emoji?', '["Madagaskar","Lví král","Zootopia","Kniha džunglí"]', 1, 'Lev a koruna = Lví král.', 1, 'emoji'),
-  (v_th, 2, 'easy', '🚢🧊❤️ Který film skrývají emoji?', '["Poseidon","Ledová archa","Titanic","Zamrzlá řeka"]', 2, 'Loď, ledovec a srdce = Titanic.', 1, 'emoji'),
-  (v_th, 3, 'easy', '🕷️🕸️🌆 Který film skrývají emoji?', '["Batman","Spider-Man","Ant-Man","Superman"]', 1, 'Pavouk a město = Spider-Man.', 1, 'emoji');
+  insert into public.kviz_questions (theme_id, position, difficulty, text, options, correct_index, explanation, points, media_type, media_url) values
+  (v_th, 1, 'easy', '🚢🧊💑 Který film skrývají emoji?', '["Avatar", "Titanic", "Piráti z Karibiku", "Dokonalá bouře"]', 1, 'Loď, ledovec a pár = Titanic.', 1, 'emoji', null),
+  (v_th, 2, 'easy', '🦁👑🌅 Který film skrývají emoji?', '["Madagaskar", "Kniha džunglí", "Lví král", "Tarzan"]', 2, 'Lev s korunou při východu slunce = Lví král.', 1, 'emoji', null),
+  (v_th, 3, 'easy', '🧙‍♂️⚡🏰 Který film skrývají emoji?', '["Harry Potter", "Pán prstenů", "Letopisy Narnie", "Hobit"]', 0, 'Čaroděj, blesk (jizva) a hrad (Bradavice) = Harry Potter.', 1, 'emoji', null),
+  (v_th, 4, 'easy', '🕷️🧑‍🎓🏙️ Který film skrývají emoji?', '["Spider-Man", "Batman", "Superman", "Iron Man"]', 0, 'Pavouk, student a město = Spider-Man.', 1, 'emoji', null),
+  (v_th, 5, 'easy', '👻🚫🏙️ Který film skrývají emoji?', '["Muži v černém", "Stranger Things", "Krotitelé duchů", "Beetlejuice"]', 2, 'Duch v zákazu = Krotitelé duchů.', 1, 'emoji', null),
+  (v_th, 6, 'hard', '🐑🔇🔍 Který film skrývají emoji?', '["Sedm", "Zodiac", "Hra", "Mlčení jehňátek"]', 3, 'Jehňátka a ticho = Mlčení jehňátek.', 1, 'emoji', null),
+  (v_th, 7, 'hard', '🚀🌌⏳👨‍👧 Který film skrývají emoji?', '["Interstellar", "Gravitace", "Marťan", "Příchozí"]', 0, 'Cesta vesmírem, čas a otec s dcerou = Interstellar.', 1, 'emoji', null),
+  (v_th, 8, 'hard', '🎹🎹🚢🌊 Který film skrývají emoji?', '["Pianista", "Zář", "Titanic", "Legenda o 1900"]', 3, 'Pianista na lodi = Legenda o 1900.', 1, 'emoji', null),
+  (v_th, 9, 'hard', '🧑‍🦰✂️🏡❄️ Který film skrývají emoji?', '["Sweeney Todd", "Karlík a továrna na čokoládu", "Střihoruký Edward", "Ospalá díra"]', 2, 'Mladík s nůžkami místo rukou = Střihoruký Edward.', 1, 'emoji', null),
+  (v_th, 10, 'hard', '🐀👨‍🍳🇫🇷 Který film skrývají emoji?', '["Šéf", "Ratatouille", "Julie a Julia", "Koření života"]', 1, 'Krysa kuchařem v Paříži = Ratatouille.', 1, 'emoji', null),
+  (v_th, 11, 'hard', '🧓🏠🎈🎈🎈 Který film skrývají emoji?', '["Coco", "Vzhůru do oblak", "Duše", "Luca"]', 1, 'Dědeček a dům na baloncích = Vzhůru do oblak.', 1, 'emoji', null),
+  (v_th, 12, 'hard', '🕵️‍♂️🌧️🚬🏙️ Který film skrývají emoji?', '["Blade Runner", "Chinatown", "L.A. – Přísně tajné", "Maltézský sokol"]', 0, 'Detektiv v deštivém noirovém městě = Blade Runner.', 1, 'emoji', null),
+  (v_th, 13, 'hard', '👩‍🚀🛰️💥🌍 Který film skrývají emoji?', '["Apollo 13", "První člověk", "Marťan", "Gravitace"]', 3, 'Astronautka a havárie stanice nad Zemí = Gravitace.', 1, 'emoji', null),
+  (v_th, 14, 'hard', '🧔‍♂️🌊🏐🏝️ Který film skrývají emoji?', '["Pí a jeho život", "Ostrov", "Modrá laguna", "Trosečník"]', 3, 'Muž s volejbalovým míčem Wilsonem na ostrově = Trosečník.', 1, 'emoji', null),
+  (v_th, 15, 'hard', '🦇🌃🚔 Který film skrývají emoji?', '["Joker", "Batman začíná", "Temný rytíř", "Sebevražedný oddíl"]', 2, 'Netopýr nad nočním Gothamem = Temný rytíř.', 1, 'emoji', null);
 end $$;
