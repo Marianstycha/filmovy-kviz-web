@@ -2,7 +2,8 @@
 
 Veřejný web kvízu pro Kino Čas & Kino Drahomíra. **Žádná aplikace, žádný účet:**
 soutěžící tým otevře odkaz v prohlížeči mobilu, přihlásí se a odpovídá.
-Marian na PC otevře tentýž web — pohled **Plátno** na projektor a **Správu** (kód 1950).
+Marian na PC otevře tentýž web — pohled **Plátno (jen obraz)** na projektor,
+**Konzoli moderátora** (kód 1950) k řízení večera a **Správu** (kód 1950).
 
 - Plánovaná veřejná adresa: **https://marianstycha.github.io/filmovy-kviz-web/**
 - Frontend: statické soubory v tomto adresáři (GitHub Pages, účet kin `Marianstycha`,
@@ -10,6 +11,21 @@ Marian na PC otevře tentýž web — pohled **Plátno** na projektor a **Správ
 - Databáze: Supabase projekt pokladní správy kin (Lovable Cloud) — vlastní tabulky
   `kviz_*` a RPC funkce, frontend používá jen publishable klíč (`config.js`).
   Žádný tajný/service klíč ve frontendu ani v repu není a nesmí být.
+
+## Kompletní sada 120 otázek (18. 12. 2026)
+
+Ostré kolo má kompletních 8 témat × 15 otázek dle schváleného návrhu v2
+(pozice 1–5 lehké, 6–15 extrémně těžké; melodie 3 body, ostatní 1 bod,
+maximum večera 150 bodů). Nasazuje se idempotentním patchem
+`sql/kviz_full120_patch.sql` (spustit v SQL editoru projektu; nahrazuje
+všechny otázky kola id 1, na konci sám zkontroluje počty, body i média).
+Stejný obsah je i v seedu `sql/kviz_schema.sql` pro čerstvou instalaci.
+Média: 15 melodií jako soubory `assets/media/melodie-*.mp3` (souvislé
+50–60s úseky z oficiálních soundtrackových nahrávek, bez metadat),
+15 fotografií `assets/media/foto-04.jpg` až `foto-18.jpg` (skutečné záběry
+z filmů, ≥1200 px), 15 trailerů jako oficiální YouTube embedy.
+Pozn.: soubor `melodie-02.mp3` (Jurský park) v sadě v2 není použitý,
+v balíčku zůstává; ukázkové `foto-01` až `foto-03` sada v2 také nepoužívá.
 
 ## Stav (18. 12. 2026)
 
@@ -55,9 +71,17 @@ Web je nasazený na GitHub Pages a databáze běží. Dne 18. 12. proběhla revi
 
 - **Tým:** otevře adresu (QR kód) → záložka „Jsem tým" → vyplní název týmu a kontakt →
   při otázce kliká A/B/C/D. Odpověď se zamkne, správnost se ukáže až po celém tématu.
-- **Marian — plátno:** na PC otevře adresu → „Plátno (PC)" → kód **1950** → ovládá večer
-  tlačítky nebo klávesnicí (F = celá obrazovka, mezerník/Enter/→ = další krok).
-  Na plátně běží otázka, média (melodie/trailery/fotky), odpočet a kdo už odpověděl.
+- **Marian — plátno:** na PC otevře adresu v druhé záložce → „Plátno (jen obraz)" →
+  záložku přetáhne na projektor a klávesou **F** přepne na celou obrazovku.
+  Plátno **nepotřebuje žádný kód a neobsahuje žádná tlačítka** — diváci vidí jen
+  otázku, média (melodie/trailery/fotky velké), odpočet, kdo už odpověděl, pořadí
+  a vyhlášení vítěze. Synchronizuje se samo podle stavu hry (verze 2026-12-18.3).
+- **Marian — konzole moderátora:** „Konzole moderátora" → kód **1950** → odsud se
+  řídí celý večer (zahájit, odpočet, další otázka, ukončit odpovídání, odhalit
+  téma, pořadí, vyhlásit vítěze, ukončit zkoušku/kvíz, spustit znovu) — tlačítky
+  nebo klávesnicí (mezerník/Enter/→ = další krok, F = celá obrazovka). Konzole
+  ukazuje stav hry a náhled aktuální otázky **včetně správné odpovědi** (jen pro
+  moderátora) a funguje i z mobilu v sále.
 - **Marian — správa:** „Správa" → kód **1950**: nastavení kola, témata a otázky
   (přesně 15 na téma, 1.–5. lehké, 6.–15. těžké hlídá databáze), papírové týmy
   (ruční registrace + zápis/oprava odpovědí), Kontrola médií (náhled a přehrání),
