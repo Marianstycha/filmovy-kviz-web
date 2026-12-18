@@ -556,8 +556,11 @@ grant execute on all functions in schema public to anon, authenticated;
 -- SEED: ukázkové kolo 19. 12. 2026 — 8 témat × 3 ukázkové otázky
 -- (pozice 1–3, lehké; ostré otázky doplní Marian ve Správě na 15/téma).
 -- Média melodií a fotografií jsou NAHRANÁ v balíčku webu (assets/media/,
--- neutrální názvy bez nápovědy, MP3 bez ID3 metadat) — zdrojově ověřené
--- filmové melodie a skutečné záběry z filmů z Wikimedia Commons;
+-- neutrální názvy bez nápovědy, MP3 bez ID3 metadat) — melodie jsou
+-- souvislé 58–60s úseky z oficiálních soundtrackových nahrávek na YouTube
+-- (John Williams - Topic / Atlantic + Universal, CelineDionVEVO; ověřeno
+-- přes YouTube oEmbed, bez opakování úseků), fotografie jsou skutečné
+-- záběry z filmů z Wikimedia Commons;
 -- trailery = oficiální YouTube
 -- kanály studií (ověřeno přes YouTube oEmbed).
 -- =====================================================================
