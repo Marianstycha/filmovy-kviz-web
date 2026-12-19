@@ -1305,6 +1305,15 @@ function renderAdminMedia(){
 
 /* ---------------- router + polling ---------------- */
 function route(){
+  // Návratový odkaz otevřený do už načtené stránky (změní se jen hash, stránka
+  // se nenačte znovu) — přihlášení týmu se musí obnovit i tady, nejen při startu.
+  const urlT = teamFromUrl();
+  if(urlT && (!myTeam || myTeam.team_id !== urlT.team_id || myTeam.team_token !== urlT.team_token)){
+    myTeam = urlT;
+    try{ localStorage.setItem("kviz_team", JSON.stringify(myTeam)); }catch(e){}
+    teamRenderKey = "";
+    refresh();
+  }
   const h = (location.hash || "#/tym").replace("#/","").split("?")[0]; // návratový odkaz má v hashi parametry ?t=&k=
   ["tym","platno","ovladani","sprava"].forEach(v=>{
     document.getElementById("view-"+v).classList.toggle("hidden", v !== h);
