@@ -112,6 +112,11 @@
     -webkit-background-clip:text;background-clip:text;color:transparent}
   .stage .theme::after{content:"";display:block;width:min(340px,50vw);height:3px;margin:1.2vh auto 0;border-radius:3px;
     background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  .stage-qr{display:flex;flex-direction:column;align-items:center;gap:1vh;margin:2vh auto 1vh}
+  .stage-qr img{height:clamp(180px,34vh,340px);width:auto;background:#fff;border-radius:20px;padding:14px;
+    box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  .stage-qr .qr-cap{font-size:clamp(20px,2.4vw,36px);font-weight:900;color:#fff}
+  .stage-qr .qr-sub{font-size:clamp(14px,1.4vw,22px);color:#cfc6ea}
   .stage-logos{display:flex;gap:22px;justify-content:center;align-items:center;margin-bottom:2.5vh}
   .stage-logos img{height:clamp(54px,9vh,96px);width:auto;background:#fff;border-radius:16px;padding:8px 14px;
     box-shadow:0 14px 40px rgba(0,0,0,.55)}
@@ -400,7 +405,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.9 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.10 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -414,7 +419,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.9";
+const APP_VERSION = "2026-12-19.10";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -906,6 +911,7 @@ function renderScreen(){
     h += '<div class="stage-logos"><img src="assets/logo-drahomira-transparent.png" alt="Kino Drahomíra"><img src="assets/logo-cas-transparent.png" alt="Kino Čas"></div>'
        + '<div class="theme">'+esc(R.title)+'</div><div class="q">'+esc(R.event_label||"")+'</div>'
        + '<p class="answered">Přihlášené týmy: <span class="names">'+(S.teams.map(t=>esc(t.name)+(t.is_paper?" 📝":"")).join(" · ") || "zatím žádné")+'</span></p>'
+       + '<div class="stage-qr"><img src="assets/qr-tym.png" alt="QR kód pro přihlášení týmu"><div class="qr-cap">Naskenujte mobilem a přihlaste svůj tým</div><div class="qr-sub">Žádná aplikace — stačí prohlížeč · marianstycha.github.io/filmovy-kviz-web</div></div>'
        + '<p class="small">8 témat × 15 otázek · 1 bod, filmové melodie 3 body · na odpověď '+R.timer_seconds+' s</p>';
   } else if(R.phase === "finished"){
     h += '<div class="theme">🏆 Konec kvízu</div><div class="q">Konečné pořadí</div><div id="screenStand"></div>';
