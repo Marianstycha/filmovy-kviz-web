@@ -395,7 +395,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.2 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.3 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -409,7 +409,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.1";
+const APP_VERSION = "2026-12-19.3";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -1074,7 +1074,7 @@ function renderConsole(){
   const isMelC = !!(q.is_melody || (themeC && themeC.is_melody) || q.media_type === "audio");
   const revealedC = ["reveal", "standings", "finished"].includes(R.phase);
   if(isMelC && !revealedC){
-    h += '<p class="small">🎵 Melodie se hádá <b>bez nápovědy</b> — možnosti ani správná odpověď se před odhalením tématu neukazují (ani tady v konzoli). Týmy píšou název filmu volným textem; jejich odpovědi ohodnotíte po odhalení tématu níže.</p>';
+    h += '<p class="small">🎵 Melodie se hádá <b>bez nápovědy</b> — možnosti ani správná odpověď se před odhalením tématu neukazují (ani tady v konzoli). Týmy píšou název filmu volným textem. Jejich odpovědi uvidíte po odhalení tématu níže — <b>body za melodie si týmům zapíšete ručně sami, systém melodie nehodnotí</b>, jen přijímá odpovědi.</p>';
   } else {
     h += '<div class="opts">' + q.options.map((o,i)=>{
         const corr = aq && aq.correct_index === i;
@@ -1084,19 +1084,23 @@ function renderConsole(){
     else if(aq.explanation) h += '<p class="small">Vysvětlení (ukáže se až po odhalení tématu): '+esc(aq.explanation)+'</p>';
   }
   if(isMelC && (R.phase === "reveal" || R.phase === "standings"))
-    h += '<div id="consoleGrading"><p class="small">Hodnocení textových odpovědí týmů se načítá…</p></div>';
+    h += '<div id="consoleMelody"><p class="small">Odpovědi týmů k melodiím se načítají…</p></div>';
   cq.innerHTML = h;
-  if(isMelC && (R.phase === "reveal" || R.phase === "standings")) loadGrading(R.id, q.theme_position);
+  if(isMelC && (R.phase === "reveal" || R.phase === "standings")) loadMelodyReview(R.id, q.theme_position);
 }
-async function loadGrading(roundId, themePosition){
-  const box = document.getElementById("consoleGrading");
+/* Melodie po odhalení tématu: moderátor jen VIDÍ správný film a psané
+   odpovědi týmů. Systém nic nehodnotí — body si moderátor zapíše ručně. */
+async function loadMelodyReview(roundId, themePosition){
+  const box = document.getElementById("consoleMelody");
   if(!box) return;
   try{
     const st = await rpc("kviz_admin_get_state", {p_code: CFG.ADMIN_CODE, p_round_id: roundId});
-    if(!st || st.error || !st.admin_themes) { box.innerHTML = '<p class="small">Hodnocení se nepodařilo načíst.</p>'; return; }
+    if(!st || st.error || !st.admin_themes) { box.innerHTML = '<p class="small">Odpovědi týmů se nepodařilo načíst.</p>'; return; }
     const th = st.admin_themes.find(t=> t.position === themePosition);
     if(!th){ box.innerHTML = ""; return; }
-    let h = '<h4 style="margin:14px 0 6px">✍️ Hodnocení melodií — označte správné odpovědi (3 body)</h4>';
+    const totals = {}; (st.standings || []).forEach(s=> totals[s.team_id] = s.total);
+    let h = '<h4 style="margin:14px 0 6px">🎵 Melodie — z jakého filmu byly a co týmy napsaly</h4>'
+      + '<p class="small">Jen pro vaši kontrolu: <b>systém melodie nehodnotí a žádné body sám nepřiděluje.</b> Vyhodnocení je na vás — za každou správnou melodii týmu ručně přičtěte 3 body v části níže.</p>';
     let any = false;
     th.questions.forEach(q=>{
       const correctName = q.options[q.correct_index];
@@ -1104,28 +1108,37 @@ async function loadGrading(roundId, themePosition){
       (st.admin_teams || []).forEach(t=> (t.answers || []).forEach(a=>{
         if(a.question_id === q.id && a.answer_text) rows.push({team: t.name, a});
       }));
-      h += '<div class="small" style="margin-top:10px"><b>'+q.position+'. otázka</b> — správně: <b style="color:var(--ok)">'+esc(correctName)+'</b></div>';
-      if(!rows.length) h += '<div class="small">Žádný tým tuto melodii textově neuhádal / neodpověděl.</div>';
+      h += '<div class="small" style="margin-top:10px"><b>'+q.position+'. melodie</b> — správně: <b style="color:var(--ok)">'+esc(correctName)+'</b></div>';
+      if(!rows.length) h += '<div class="small">Žádný tým na tuto melodii nic nenapsal.</div>';
       rows.forEach(({team, a})=>{
         any = true;
-        h += '<div class="grade-row"><span><b>'+esc(team)+'</b>: „'+esc(a.answer_text)+'“</span>'
-          + '<span style="display:flex;gap:6px;align-items:center">'
-          + (a.correct ? '<span class="badge done">správně · 3 b</span>' : '<span class="badge">'+(a.points_earned ? '' : 'nehodnoceno / 0 b')+'</span>')
-          + '<button class="btn" type="button" onclick="gradeAnswer('+a.id+', true)">✓ Správně</button>'
-          + '<button class="btn sec" type="button" onclick="gradeAnswer('+a.id+', false)">✗ Špatně</button></span></div>';
+        h += '<div class="grade-row"><span><b>'+esc(team)+'</b>: „'+esc(a.answer_text)+'“</span></div>';
       });
     });
-    if(!any) h += '<p class="small">Zatím žádné textové odpovědi týmů k hodnocení.</p>';
+    if(!any) h += '<p class="small">Zatím žádné textové odpovědi týmů.</p>';
+    h += '<h4 style="margin:16px 0 6px">✍️ Ruční zápis bodů za melodie (zapíšete si sami)</h4>'
+      + '<p class="small">Za každou správnou melodii přičtěte týmu 3 body. Zápis se hned propíše do pořadí.</p>';
+    (st.admin_teams || []).forEach(t=>{
+      h += '<div class="grade-row"><span><b>'+esc(t.name)+'</b> <span class="small">(nyní '+(totals[t.id]||0)+' b)</span></span>'
+        + '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+        + '<input id="adj_pts_'+t.id+'" type="number" value="3" style="width:70px" aria-label="Body">'
+        + '<input id="adj_note_'+t.id+'" type="text" value="melodie" style="width:110px" aria-label="Poznámka">'
+        + '<button class="btn" type="button" onclick="adjustPoints('+t.id+', '+th.id+')">Přičíst body</button></span></div>';
+    });
     box.innerHTML = h;
   }catch(e){
-    box.innerHTML = '<p class="small">Hodnocení se nepodařilo načíst (spojení).</p>';
+    box.innerHTML = '<p class="small">Odpovědi týmů se nepodařilo načíst (spojení).</p>';
   }
 }
-async function gradeAnswer(answerId, correct){
+async function adjustPoints(teamId, themeId){
+  const ptsEl = document.getElementById("adj_pts_"+teamId);
+  const noteEl = document.getElementById("adj_note_"+teamId);
+  const pts = ptsEl ? parseInt(ptsEl.value, 10) : NaN;
+  if(!pts){ alert("Zadejte počet bodů (např. 3)."); return; }
   try{
-    const r = await rpc("kviz_admin_grade_answer", {p_code: CFG.ADMIN_CODE, p_answer_id: answerId, p_correct: correct});
-    if(r.error){ alert("Hodnocení se nezdařilo: " + r.error); return; }
-    if(S) loadGrading(S.round.id, S.current_question ? S.current_question.theme_position : 0);
+    const r = await rpc("kviz_admin_adjust_points", {p_code: CFG.ADMIN_CODE, p_team_id: teamId, p_points: pts, p_note: noteEl ? noteEl.value : "melodie", p_theme_id: themeId || null});
+    if(r.error){ alert("Body se nezapsaly: " + r.error); return; }
+    if(S && S.current_question) loadMelodyReview(S.round.id, S.current_question.theme_position);
     refresh();
   }catch(e){ alert("Chyba spojení s databází."); }
 }
@@ -1302,10 +1315,13 @@ async function deleteQuestion(qid){
 function renderAdminTeams(){
   const el = document.getElementById("tab-teams");
   let h = '<div class="card"><h3>Týmy ('+adminS.admin_teams.length+')</h3>';
-  h += '<table><tr><th>Tým</th><th>Kapitán</th><th>Kontakt</th><th>Typ</th><th>Body</th></tr>';
+  h += '<table><tr><th>Tým</th><th>Kapitán</th><th>Kontakt</th><th>Typ</th><th>Body</th><th>Ruční body (např. za melodie)</th></tr>';
   const totals = {}; (adminS.standings||[]).forEach(s=> totals[s.team_id] = s.total);
   adminS.admin_teams.forEach(t=>{
-    h += '<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.captain||"")+'</td><td>'+esc(t.email||"")+'<br>'+esc(t.phone||"")+'</td><td>'+(t.is_paper?'📝 papír':'📱 app')+'</td><td><b>'+(totals[t.id]||0)+' b</b></td></tr>';
+    h += '<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.captain||"")+'</td><td>'+esc(t.email||"")+'<br>'+esc(t.phone||"")+'</td><td>'+(t.is_paper?'📝 papír':'📱 app')+'</td><td><b>'+(totals[t.id]||0)+' b</b></td>'
+      + '<td><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="sadj_pts_'+t.id+'" type="number" value="3" style="width:64px" aria-label="Body">'
+      + '<input id="sadj_note_'+t.id+'" type="text" value="melodie" style="width:100px" aria-label="Poznámka">'
+      + '<button class="btn" type="button" onclick="adjustPointsAdmin('+t.id+')">Přičíst</button></span></td></tr>';
   });
   h += '</table><div class="hostbar" style="justify-content:flex-start">'
      + '<button class="btn" onclick="exportCSV()">⬇ Export CSV (týmy, odpovědi, výsledky)</button></div></div>';
@@ -1354,6 +1370,17 @@ async function addPaperTeam(){
     msg.innerHTML = '<div class="err">Chyba spojení s databází — tým se neuložil, zkuste to znovu.</div>';
     btn.disabled = false; btn.textContent = "Přidat papírový tým";
   }
+}
+async function adjustPointsAdmin(teamId){
+  const ptsEl = document.getElementById("sadj_pts_"+teamId);
+  const noteEl = document.getElementById("sadj_note_"+teamId);
+  const pts = ptsEl ? parseInt(ptsEl.value, 10) : NaN;
+  if(!pts){ alert("Zadejte počet bodů (např. 3)."); return; }
+  try{
+    const r = await rpc("kviz_admin_adjust_points", {p_code: CFG.ADMIN_CODE, p_team_id: teamId, p_points: pts, p_note: noteEl ? noteEl.value : "melodie", p_theme_id: null});
+    if(r.error){ alert("Body se nezapsaly: " + r.error); return; }
+  }catch(e){ alert("Chyba spojení s databází — body se nezapsaly."); return; }
+  refreshAdmin();
 }
 async function setPaper(teamId, qid, chosen){
   try{
