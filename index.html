@@ -400,7 +400,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.8 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.9 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -414,7 +414,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.8";
+const APP_VERSION = "2026-12-19.9";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -690,6 +690,8 @@ function renderTeam(force){
     }
   } else if(ph === "closed"){
     qt.textContent = "Odpovídání je uzavřené — čekejte na další otázku.";
+  } else if(ph === "break"){
+    qt.textContent = "☕ Přestávka — máte chvilku na občerstvení. Rozdáváme body za uplynulé téma, správné odpovědi ukážeme za okamžik.";
   } else if(ph === "reveal" || ph === "standings"){
     qt.textContent = "Téma dohráno — správné odpovědi a pořadí vidíte níže a na plátně.";
   } else if(ph === "finished"){
@@ -909,6 +911,10 @@ function renderScreen(){
     h += '<div class="theme">🏆 Konec kvízu</div><div class="q">Konečné pořadí</div><div id="screenStand"></div>';
   } else if((R.phase === "standings") ){
     h += '<div class="theme">Pořadí po tématu '+(R.theme_index+1)+'</div><div id="screenStand"></div>';
+  } else if(R.phase === "break"){
+    h += '<div class="stage-logos"><img src="assets/logo-drahomira-transparent.png" alt="Kino Drahomíra"><img src="assets/logo-cas-transparent.png" alt="Kino Čas"></div>'
+       + '<div class="theme">☕ Máte chvilku na občerstvení</div>'
+       + '<div class="q">Musíme rozdat body za téma '+(R.theme_index+1)+' — správné odpovědi a pořadí ukážeme za okamžik.</div>';
   } else if(R.phase === "reveal"){
     h += '<div class="theme">Správné odpovědi — '+esc(q? q.theme_name : "")+'</div>';
     (S.topic_review||[]).forEach(r=>{
@@ -969,7 +975,12 @@ function renderHostBar(R){
   }
   if(R.phase === "closed"){
     h += hostBtn("⏭️ Další otázka", "next_question", "sec");
-    h += hostBtn("🔎 Odhalit odpovědi tématu", "reveal");
+    h += hostBtn("☕ Přestávka — rozdat body", "break");
+    h += hostBtn("🔎 Odhalit odpovědi tématu", "reveal", "sec");
+  }
+  if(R.phase === "break"){
+    h += hostBtn("📋 Vyhodnocení — ukázat správné odpovědi", "reveal");
+    h += '<p class="small" style="flex-basis:100%">Přestávka: na plátně běží občerstvení. Nejdřív zadejte body papírových týmů a ruční body za psaná témata (Správa / týmová tabulka), pak klikněte na Vyhodnocení.</p>';
   }
   if(R.phase === "open" || R.phase === "closed") h += hostBtn("🔎 Odhalit téma (po poslední otázce)", "reveal", "sec");
   if(R.phase === "reveal") h += hostBtn("🏆 Zobrazit pořadí tématu", "standings");
