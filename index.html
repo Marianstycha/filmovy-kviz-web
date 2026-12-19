@@ -414,7 +414,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.6";
+const APP_VERSION = "2026-12-19.7";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -656,16 +656,19 @@ function renderTeam(force){
     const isMel = !!(q.is_melody || (themeNow && themeNow.is_melody) || q.media_type === "audio");
     const isEmoji = !!((themeNow && /emoji/i.test(themeNow.name)) || /emoji/i.test(q.theme_name || "") || q.media_type === "emoji");
     const isFoto = q.media_type === "image";
-    const isTxt = isMel || isEmoji || isFoto;
+    const isTrailer = !!((themeNow && /trailer/i.test(themeNow.name)) || /trailer/i.test(q.theme_name || "") || q.media_type === "video");
+    const isTxt = isMel || isEmoji || isFoto || isTrailer;
     if(isTxt){
-      // Melodie, emoji i fotografie se PÍŠOU: volný text (název filmu), žádné A–D a žádné možnosti jako nápověda.
+      // Melodie, emoji, fotografie i trailery se PÍŠOU: volný text (název filmu), žádné A–D a žádné možnosti jako nápověda.
       const sent = myText[q.id];
       opts.innerHTML = '<div class="melody-box">'
         + (isMel
           ? '<label>🎵 Napište svou odpověď — z jakého filmu melodie je (případně kdo ji složil, podle otázky):</label>'
           : (isFoto
             ? '<label>📷 Napište svou odpověď — z jakého filmu fotografie na plátně pochází:</label>'
-            : '<label>🎬 Napište svou odpověď — jaký film emoji znázorňují:</label>'))
+            : (isTrailer
+              ? '<label>🎞️ Napište svou odpověď — který film trailer na plátně představuje:</label>'
+              : '<label>🎬 Napište svou odpověď — jaký film emoji znázorňují:</label>')))
         + '<input id="melodyInput" type="text" autocomplete="off" placeholder="Název filmu…" value="'+esc(sent || "")+'"'+(expired ? " disabled" : "")+'>'
         + '<button class="btn big" type="button" id="btnMelodySend" style="margin-top:10px"'+(expired ? " disabled" : "")+'>'+(sent !== undefined ? "Přepsat odpověď" : "Odeslat odpověď")+'</button></div>';
       const sb = document.getElementById("btnMelodySend");
@@ -698,8 +701,8 @@ function renderTeam(force){
   if((ph === "reveal" || ph === "standings" || ph === "finished") && S.topic_review){
     rc.classList.remove("hidden");
     const curThT = (S.themes || []).find(t=> t.position === (S.round.theme_index + 1));
-    const curTxtT = !!(curThT && (curThT.is_melody || /emoji/i.test(curThT.name)));
-    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+((r.is_melody || curTxtT || r.media_type === "image" || r.media_type === "emoji") ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
+    const curTxtT = !!(curThT && (curThT.is_melody || /emoji/i.test(curThT.name) || /trailer/i.test(curThT.name)));
+    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+((r.is_melody || curTxtT || r.media_type === "image" || r.media_type === "emoji" || r.media_type === "video") ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
   } else rc.classList.add("hidden");
   const sc = document.getElementById("teamStandCard");
   if(ph === "standings" || ph === "finished" || ph === "reveal" || S.round.show_standings){
@@ -852,11 +855,37 @@ function mediaHTML(q, big){
   if(q.media_type === "video"){
     // Vlastní soubor (mp4) = trailer běží z našeho webu: YouTube název videa
     // ani náhled s názvem filmu se nikdy neukáže. Externí odkaz = iframe.
-    if(/\.mp4($|\?)/i.test(q.media_url)) return '<div class="media-frame"><video class="video" controls preload="auto" src="'+esc(q.media_url)+'"></video></div>';
+    if(/\.mp4($|\?)/i.test(q.media_url)) return '<div class="media-frame"><video class="video" controls preload="auto" data-vsrc="'+esc(q.media_url)+'"></video><div class="small vload">Načítám trailer…</div></div>';
     return '<div class="media-frame"><iframe class="video" src="'+esc(q.media_url)+'" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>';
   }
   if(q.media_type === "image") return '<div class="media-frame"><img class="photo" src="'+esc(q.media_url)+'" alt="Fotografie z filmu" draggable="false"></div>';
   return "";
+}
+/* Trailery jsou na webu uložené jako textové díly base64 (GitHub nepustí
+   binární video přes nasazovací nástroj) — prohlížeč si je po otevření
+   otázky stáhne, složí zpět do mp4 a přehraje. Název souboru i dat je
+   neutrální, žádný název filmu se nikde neobjeví. */
+async function loadTrailerVideo(v){
+  const url = v.getAttribute("data-vsrc"); v.removeAttribute("data-vsrc");
+  const note = v.parentElement ? v.parentElement.querySelector(".vload") : null;
+  try{
+    let b64 = "";
+    for(let i = 1; i <= 4; i++){
+      const r = await fetch(url + ".b64." + i);
+      if(!r.ok) break;
+      b64 += (await r.text()).trim();
+    }
+    if(!b64) throw new Error("no parts");
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    v.src = URL.createObjectURL(new Blob([bytes], {type: "video/mp4"}));
+    if(note) note.remove();
+  }catch(e){
+    if(note) note.textContent = "Trailer se nepodařilo načíst — zkontrolujte připojení k internetu a obnovte stránku.";
+  }
+}
+function hydrateVideos(root){
+  if(root) root.querySelectorAll("video[data-vsrc]").forEach(loadTrailerVideo);
 }
 function answeredHTML(){
   if(!S) return "";
@@ -894,7 +923,7 @@ function renderScreen(){
     h += '<div class="theme">Správné odpovědi — '+esc(q? q.theme_name : "")+'</div>';
     (S.topic_review||[]).forEach(r=>{
       h += '<div class="rev-card"><div class="rq">'+r.position+'. '+esc(r.text)+'</div>'
-         + '<div class="ra">Správně: <b>'+((r.is_melody || r.media_type === "image" || r.media_type === "emoji" || /emoji/i.test(q ? (q.theme_name || "") : "")) ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b></div>'
+         + '<div class="ra">Správně: <b>'+((r.is_melody || r.media_type === "image" || r.media_type === "emoji" || r.media_type === "video" || /emoji/i.test(q ? (q.theme_name || "") : "") || /trailer/i.test(q ? (q.theme_name || "") : "")) ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b></div>'
          + (r.explanation?'<div class="re">'+esc(r.explanation)+'</div>':'') + '</div>';
     });
   } else if(q){
@@ -912,7 +941,9 @@ function renderScreen(){
            ? '<div class="answered">🎬 Poznejte film podle emoji — bez nápovědy, název filmu napište v aplikaci svého týmu.</div>'
            : (q.media_type === "image"
              ? '<div class="answered">📷 Poznejte film podle fotografie — bez nápovědy, název filmu napište v aplikaci svého týmu.</div>'
-             : '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>')))
+             : ((thNow && /trailer/i.test(thNow.name)) || /trailer/i.test(q.theme_name || "") || q.media_type === "video"
+               ? '<div class="answered">🎞️ Poznejte film podle traileru — bez nápovědy, název filmu napište v aplikaci svého týmu.</div>'
+               : '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>'))))
        + '<div class="answered" id="answeredLine">'+answeredHTML()+'</div>'
        + (R.phase === "closed" ? '<p style="color:#ff8080;font-weight:800;font-size:clamp(18px,2vw,26px)">Odpovídání uzavřeno</p>' : '');
     h += '<div class="theme">Téma '+(R.theme_index+1)+' · '+esc(q.theme_name)+' · otázka '+q.position+' · '+(q.difficulty==="easy"?"lehká":"extrémně těžká")+' · za '+q.points+' b</div>'
@@ -929,6 +960,7 @@ function renderScreen(){
     h = '<div class="theme">🏆 Průběžné pořadí</div><div id="screenStand"></div>';
   }
   stage.innerHTML = h;
+  hydrateVideos(stage);
   const ss = document.getElementById("screenStand");
   if(ss) fmtStandings(S.standings, ss, true);
   // ŽÁDNÁ ovládací tlačítka sem nepatří — řízení je jen v konzoli moderátora.
@@ -1103,12 +1135,13 @@ function renderConsole(){
   if(q.media_type === "image" && q.media_url) h += '<img class="photo" src="'+esc(q.media_url)+'" alt="Náhled fotografie">';
   if(q.media_type === "audio" && q.media_url) h += '<audio controls preload="auto" src="'+esc(q.media_url)+'"></audio><div class="small">Náhled melodie jen pro vás — divákům hraje z plátna.</div>';
   if(q.media_type === "video" && q.media_url) h += /\.mp4($|\?)/i.test(q.media_url)
-    ? '<video class="video" controls preload="auto" src="'+esc(q.media_url)+'"></video>'
+    ? '<video class="video" controls preload="auto" data-vsrc="'+esc(q.media_url)+'"></video><div class="small vload">Načítám trailer…</div>'
     : '<iframe class="video" src="'+esc(q.media_url)+'" allow="encrypted-media" allowfullscreen></iframe>';
   const themeC = (S.themes || []).find(t=> t.position === q.theme_position);
   const isMelC = !!(q.is_melody || (themeC && themeC.is_melody) || q.media_type === "audio");
-  const isTxtC = isMelC || q.media_type === "image" || q.media_type === "emoji"
-    || !!((themeC && /emoji/i.test(themeC.name)) || /emoji/i.test(q.theme_name || ""));
+  const isTxtC = isMelC || q.media_type === "image" || q.media_type === "emoji" || q.media_type === "video"
+    || !!((themeC && /emoji/i.test(themeC.name)) || /emoji/i.test(q.theme_name || "")
+      || (themeC && /trailer/i.test(themeC.name)) || /trailer/i.test(q.theme_name || ""));
   const revealedC = ["reveal", "standings", "finished"].includes(R.phase);
   if(isTxtC && !revealedC){
     h += '<p class="small">🎵🎬 Psané téma se hádá <b>bez nápovědy</b> — možnosti ani správná odpověď se před odhalením tématu neukazují (ani tady v konzoli). Týmy píšou název filmu volným textem. Jejich odpovědi uvidíte po odhalení tématu níže — <b>body si týmům zapíšete ručně sami, systém psané odpovědi nehodnotí</b>, jen je přijímá.</p>';
@@ -1123,6 +1156,7 @@ function renderConsole(){
   if(isTxtC && (R.phase === "reveal" || R.phase === "standings"))
     h += '<div id="consoleMelody"><p class="small">Psané odpovědi týmů se načítají…</p></div>';
   cq.innerHTML = h;
+  hydrateVideos(cq);
   if(isTxtC && (R.phase === "reveal" || R.phase === "standings")) loadMelodyReview(R.id, q.theme_position);
 }
 /* Melodie po odhalení tématu: moderátor jen VIDÍ správný film a psané
@@ -1138,8 +1172,9 @@ async function loadMelodyReview(roundId, themePosition){
     const totals = {}; (st.standings || []).forEach(s=> totals[s.team_id] = s.total);
     const isMelTh = !!th.is_melody;
     const isFotoTh = !isMelTh && th.questions.some(x=> x.media_type === "image");
-    const kindWord = isMelTh ? "melodie" : (isFotoTh ? "fotografie" : "emoji");
-    const kindIcon = isMelTh ? "🎵 Melodie" : (isFotoTh ? "📷 Fotografie z filmu" : "🎬 Emoji");
+    const isTrailerTh = !isMelTh && !isFotoTh && (/trailer/i.test(th.name) || th.questions.some(x=> x.media_type === "video"));
+    const kindWord = isMelTh ? "melodie" : (isFotoTh ? "fotografie" : (isTrailerTh ? "trailer" : "emoji"));
+    const kindIcon = isMelTh ? "🎵 Melodie" : (isFotoTh ? "📷 Fotografie z filmu" : (isTrailerTh ? "🎞️ Trailery" : "🎬 Emoji"));
     const ptsPer = th.questions.length ? th.questions[0].points : (isMelTh ? 3 : 1);
     let h = '<h4 style="margin:14px 0 6px">'+kindIcon+' — správné filmy a co týmy napsaly</h4>'
       + '<p class="small">Jen pro vaši kontrolu: <b>systém psané odpovědi nehodnotí a žádné body sám nepřiděluje.</b> Vyhodnocení je na vás — za každou správnou odpověď týmu ručně přičtěte '+ptsPer+' b v části níže.</p>';
@@ -1384,7 +1419,7 @@ function renderAdminTeams(){
       h += '<p class="small" style="margin-bottom:2px"><b>'+esc(th.name)+'</b></p>';
       th.questions.forEach(q=>{
         const a = t.answers.find(x=>x.question_id===q.id);
-        const wq = th.is_melody || /emoji/i.test(th.name) || q.media_type === "image" || q.media_type === "emoji";
+        const wq = th.is_melody || /emoji/i.test(th.name) || /trailer/i.test(th.name) || q.media_type === "image" || q.media_type === "emoji" || q.media_type === "video";
         h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0"><span class="small" style="min-width:200px">'+q.position+'. '+esc(q.text.slice(0,50))+'</span>'
            + (wq
              ? '<span class="small">✍️ psaná otázka — tým odpovídá na papír, body přičtěte ručně v tabulce týmů nahoře</span>'
@@ -1489,7 +1524,7 @@ function renderAdminMedia(){
       if(has){
         if(q.media_type === "audio") h += '<audio controls preload="auto" src="'+esc(q.media_url)+'" style="width:min(700px,100%)"></audio>';
         if(q.media_type === "video") h += /\.mp4($|\?)/i.test(q.media_url)
-          ? '<video controls preload="auto" style="width:min(900px,100%);aspect-ratio:16/9;border:0;border-radius:12px" src="'+esc(q.media_url)+'"></video>'
+          ? '<video controls preload="auto" data-vsrc="'+esc(q.media_url)+'" style="width:min(900px,100%);aspect-ratio:16/9;border:0;border-radius:12px"></video><div class="small vload">Načítám trailer…</div>'
           : '<iframe class="video" style="width:min(900px,100%);aspect-ratio:16/9;border:0;border-radius:12px" src="'+esc(q.media_url)+'" allowfullscreen></iframe>';
         if(q.media_type === "image") h += '<img src="'+esc(q.media_url)+'" alt="Fotografie z filmu" style="width:min(900px,100%);height:auto;border-radius:12px;border:2px solid var(--gold)">';
       }
@@ -1497,6 +1532,7 @@ function renderAdminMedia(){
   });
   h += '<p><b>Souhrn: '+ok+' / '+total+' médií připojeno.</b></p></div>';
   el.innerHTML = h;
+  hydrateVideos(el);
 }
 
 /* ---------------- router + polling ---------------- */
