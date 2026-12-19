@@ -375,7 +375,7 @@
           <button class="btn sec" id="btnRefreshAdmin">↻ Obnovit data</button>
           <button class="btn sec" id="btnNewRound">+ Nové kolo (další čtvrtletí)</button>
           <button class="btn sec" id="btnRehearsal">▶ Zkouška večera (kopie)</button>
-          <button class="btn sec" id="btnRestartArchive">🔁 Začít znovu (archivovat výsledky)</button>
+          <button class="btn sec" id="btnRestartArchive">🔁 Resetovat kvíz (smazat týmy, jet od znova)</button>
           <button class="btn red" id="btnDeleteRound">Smazat vybrané kolo</button>
         </div>
         <label>Název kola</label><input id="r_title">
@@ -395,7 +395,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.3 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.4 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -409,7 +409,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.3";
+const APP_VERSION = "2026-12-19.4";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -926,7 +926,7 @@ function renderHostBar(R){
   h += '<button class="btn sec" onclick="openScreen()">🖥️ Otevřít plátno (nová záložka)</button>';
   if(R.is_rehearsal) h += '<button class="btn red" onclick="endRehearsal()">✖ Ukončit zkoušku</button>';
   else if(R.phase !== "finished") h += '<button class="btn red" onclick="hostAction(\'finish\')">✖ Ukončit kvíz</button>';
-  if(R.phase === "finished" && !R.is_rehearsal) h += '<button class="btn" onclick="restartRound()">🔁 Začít znovu (archivovat výsledky a nové kolo)</button>';
+  if(!R.is_rehearsal) h += '<button class="btn" onclick="restartRound()">🔁 Resetovat kvíz (smazat týmy, jet od znova)</button>';
   if(R.phase === "finished" && R.is_rehearsal) h += '<button class="btn red" onclick="endRehearsal()">✖ Ukončit zkoušku</button>';
   bar.innerHTML = h;
 }
@@ -1156,7 +1156,7 @@ async function endRehearsal(){
   if(r.error) alert(r.error); refresh();
 }
 async function restartRound(){
-  if(!confirm("Začít kolo znovu? Výsledky skončeného kola se uloží do archivu, týmy a body se vyčistí a kolo se vrátí na začátek s otevřeným přihlašováním. Otázky zůstávají.")) return;
+  if(!confirm("Resetovat kvíz? VŠECHNY týmy a jejich body se smažou, výsledky se předtím uloží do archivu a kolo se vrátí úplně na začátek — všech 120 otázek se hraje od znova a přihlašování týmů se otevře.")) return;
   const r = await rpc("kviz_admin_restart_round", {p_code: CFG.ADMIN_CODE, p_round_id: S.round.id});
   if(r.error) alert("Restart se nezdařil: " + r.error);
   else alert("Hotovo — výsledky jsou uložené v archivu (záznam č. " + r.archive_id + ") a kolo je prázdné, připravené na nový běh.");
