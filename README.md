@@ -27,6 +27,46 @@ z filmů, ≥1200 px), 15 trailerů jako oficiální YouTube embedy.
 Pozn.: soubor `melodie-02.mp3` (Jurský park) v sadě v2 není použitý,
 v balíčku zůstává; ukázkové `foto-01` až `foto-03` sada v2 také nepoužívá.
 
+## Opravy 19. 12. 2026 (verze webu 2026-12-19.1)
+
+Po ranní zkoušce Mariana opraveny 3 věci:
+- **Odpočet v konzoli:** v konzoli moderátora je teď velký, průběžně aktualizovaný
+  odpočet (zbývající sekundy), nejen stavový čip. Plátno i pohled týmu odpočet
+  ukazují dál stejně.
+- **Výběr tématu v konzoli:** nová karta „Témata večera“ — moderátor si sám volí,
+  které téma se hraje dál (tlačítko „Hrát toto téma“), odehraná témata jsou
+  označená. Bez SQL patche funguje skok vpřed (postupné kroky serveru), plný
+  skok na libovolné téma (i zpět) zapne `sql/kviz_tema_vyber_patch.sql`
+  (akce `goto_theme`) spuštěný v SQL editoru projektu kin.
+- **Návrat týmu:** po registraci dostane tým osobní **návratový odkaz**
+  (`#/tym?t=<id>&k=<token>`) — po omylem zavřené stránce se jím vrátí do svého
+  týmu bez duplicity (funguje i při otevření do už načtené stránky). V pohledu
+  týmu je odkaz s tlačítkem pro kopírování a tlačítko „Opustit tým“. Na
+  registrační obrazovce je navíc návrat přes název týmu + telefon kapitána
+  (RPC `kviz_rejoin_team` ze stejného SQL patche; bez patche se ukáže
+  srozumitelná hláška a hlavní cesta je návratový odkaz).
+
+## Opravy 19. 12. 2026 odpoledne (verze webu 2026-12-19.2)
+
+Po Marianově dopoledním testu a jeho dalších požadavcích:
+- **Patch `kviz_tema_vyber_patch.sql` je nasazený v databázi** — konzole umí
+  přímý skok na libovolné téma i zpět (`goto_theme`) a návrat týmu přes
+  název + telefon kapitána (`kviz_rejoin_team`) v databázi opravdu existuje.
+- **Restart po skončení kvízu:** tlačítko „🔁 Začít znovu“ v konzoli (po
+  dohrání) i ve Správě — výsledky skončeného kola se uloží do archivu
+  (tabulka `kviz_archive`), týmy a body se vyčistí, kolo se vrátí do fáze
+  čekání s otevřenou registrací. Otázky zůstávají. SQL:
+  `sql/kviz_restart_melodie_patch.sql` (nasazeno).
+- **Melodie bez nápověd a psanou formou:** u tématu Filmové melodie se
+  nikde před odhalením neukazují možnosti A–D ani správná odpověď — na
+  plátně, v pohledu týmu ani v konzoli. Týmy u melodií **píšou volným
+  textem** název filmu (RPC `kviz_submit_text_answer`), moderátor po
+  odhalení tématu v konzoli označí správné odpovědi (3 body, RPC
+  `kviz_admin_grade_answer`). Soubory melodií mají neutrální názvy a žádná
+  ID3 metadata (ověřeno ffprobe).
+- **Stav hry je na serveru:** konzole i Správa po znovuotevření pokračují
+  přesně tam, kde hra je (fáze/otázka/odpočet se načítají z databáze).
+
 ## Stav (18. 12. 2026)
 
 Web je nasazený na GitHub Pages a databáze běží. Dne 18. 12. proběhla revize

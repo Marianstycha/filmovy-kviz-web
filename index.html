@@ -66,6 +66,9 @@
   .hidden{display:none!important}
   /* Tým */
   .opts{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+  .melody-box{display:grid;gap:10px;margin-top:6px}
+  .melody-box input{font-size:20px;padding:14px;min-height:56px;width:100%;box-sizing:border-box}
+  .grade-row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
   .opt{display:flex;gap:14px;align-items:center;text-align:left;color:var(--text);
     background:linear-gradient(180deg,#2a2050,#1d1540);border:2px solid #55448c;border-radius:14px;
     padding:18px;font-size:19px;font-weight:700;cursor:pointer;width:100%;
@@ -372,6 +375,7 @@
           <button class="btn sec" id="btnRefreshAdmin">↻ Obnovit data</button>
           <button class="btn sec" id="btnNewRound">+ Nové kolo (další čtvrtletí)</button>
           <button class="btn sec" id="btnRehearsal">▶ Zkouška večera (kopie)</button>
+          <button class="btn sec" id="btnRestartArchive">🔁 Začít znovu (archivovat výsledky)</button>
           <button class="btn red" id="btnDeleteRound">Smazat vybrané kolo</button>
         </div>
         <label>Název kola</label><input id="r_title">
@@ -391,7 +395,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.1 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.2 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -438,6 +442,7 @@ if(urlTeam && (!myTeam || myTeam.team_id !== urlTeam.team_id || myTeam.team_toke
   try{ localStorage.setItem("kviz_team", JSON.stringify(myTeam)); }catch(e){}
 }
 let myAnswer = {};         // question_id -> chosen (jen lokální zobrazení zámku)
+let myText = {};           // question_id -> odeslaná textová odpověď (melodie)
 let hostUnlocked = sessionStorage.getItem("kviz_host") === "1";
 let adminUnlocked = sessionStorage.getItem("kviz_admin") === "1";
 let adminTab = "edit";
@@ -469,7 +474,9 @@ const RPC_ERRORS = {
   time_out: "Čas na odpověď už vypršel.",
   already_answered: "Na tuto otázku už jste odpověděli.",
   bad_choice: "Neplatná volba odpovědi.",
-  paper_team: "Papírový tým odpovídá na papír — odpovědi zapisuje obsluha ve Správě."
+  paper_team: "Papírový tým odpovídá na papír — odpovědi zapisuje obsluha ve Správě.",
+  empty_text: "Nejdřív napište svou odpověď.",
+  not_melody: "Tato otázka není melodie — odpovězte tlačítky A–D."
 };
 function rpcErrorText(code){ return RPC_ERRORS[code] || ("Nastala chyba: " + code); }
 
@@ -591,7 +598,7 @@ function renderTeam(force){
   const q0 = S.current_question;
   const left0 = deadlineLeft();
   const key = [S.round.id, S.round.phase, S.round.theme_index, S.round.question_index,
-    q0 ? q0.id : 0, q0 ? (myAnswer[q0.id] ?? "-") : "-",
+    q0 ? q0.id : 0, q0 ? (myAnswer[q0.id] ?? "-") : "-", q0 ? (myText[q0.id] ?? "-") : "-",
     (S.round.phase === "open" && left0 === 0) ? "expired" : "",
     myTeamInRound() ? "in" : "out",
     (S.topic_review ? S.topic_review.length : 0), (S.standings ? JSON.stringify(S.standings).length : 0)
@@ -639,17 +646,32 @@ function renderTeam(force){
     tm.innerHTML = teamMediaHTML(q);
     const picked = myAnswer[q.id];
     const expired = left0 === 0;
-    q.options.forEach((o,i)=>{
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "opt" + (picked === i ? " picked" : "");
-      b.innerHTML = '<span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span>';
-      b.disabled = picked !== undefined || expired;
-      b.onclick = ()=> submitAnswer(q.id, i);
-      opts.appendChild(b);
-    });
-    if(picked !== undefined) msg.innerHTML = '<div class="note">✅ Odpověď <b>'+LETTERS[picked]+'</b> je odeslaná a zamčená. Správnost uvidíte po celém tématu.</div>';
-    else if(expired) msg.innerHTML = '<div class="err">⏱️ Čas na tuto otázku vypršel — odpověď už nejde odeslat.</div>';
+    const themeNow = (S.themes || []).find(t=> t.position === q.theme_position);
+    const isMel = !!(q.is_melody || (themeNow && themeNow.is_melody) || q.media_type === "audio");
+    if(isMel){
+      // Melodie se PÍŠE: volný text (název filmu / skladatel), žádné A–D a žádné možnosti jako nápověda.
+      const sent = myText[q.id];
+      opts.innerHTML = '<div class="melody-box">'
+        + '<label>🎵 Napište svou odpověď — z jakého filmu melodie je (případně kdo ji složil, podle otázky):</label>'
+        + '<input id="melodyInput" type="text" autocomplete="off" placeholder="Název filmu…" value="'+esc(sent || "")+'"'+(expired ? " disabled" : "")+'>'
+        + '<button class="btn big" type="button" id="btnMelodySend" style="margin-top:10px"'+(expired ? " disabled" : "")+'>'+(sent !== undefined ? "Přepsat odpověď" : "Odeslat odpověď")+'</button></div>';
+      const sb = document.getElementById("btnMelodySend");
+      if(sb) sb.onclick = ()=> submitTextAnswer(q.id);
+      if(sent !== undefined) msg.innerHTML = '<div class="note">✅ Vaše odpověď „<b>'+esc(sent)+'</b>“ je odeslaná. Do uzavření otázky ji můžete přepsat. Správnost vyhodnotí moderátor po celém tématu.</div>';
+      else if(expired) msg.innerHTML = '<div class="err">⏱️ Čas na tuto otázku vypršel — odpověď už nejde odeslat.</div>';
+    } else {
+      q.options.forEach((o,i)=>{
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt" + (picked === i ? " picked" : "");
+        b.innerHTML = '<span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span>';
+        b.disabled = picked !== undefined || expired;
+        b.onclick = ()=> submitAnswer(q.id, i);
+        opts.appendChild(b);
+      });
+      if(picked !== undefined) msg.innerHTML = '<div class="note">✅ Odpověď <b>'+LETTERS[picked]+'</b> je odeslaná a zamčená. Správnost uvidíte po celém tématu.</div>';
+      else if(expired) msg.innerHTML = '<div class="err">⏱️ Čas na tuto otázku vypršel — odpověď už nejde odeslat.</div>';
+    }
   } else if(ph === "closed"){
     qt.textContent = "Odpovídání je uzavřené — čekejte na další otázku.";
   } else if(ph === "reveal" || ph === "standings"){
@@ -662,12 +684,25 @@ function renderTeam(force){
   const rc = document.getElementById("teamReviewCard"), rv = document.getElementById("teamReview");
   if((ph === "reveal" || ph === "standings" || ph === "finished") && S.topic_review){
     rc.classList.remove("hidden");
-    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+LETTERS[r.correct_index]+') '+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
+    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+(r.is_melody ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
   } else rc.classList.add("hidden");
   const sc = document.getElementById("teamStandCard");
   if(ph === "standings" || ph === "finished" || ph === "reveal"){
     sc.classList.remove("hidden"); fmtStandings(S.standings, document.getElementById("teamStand"), false);
   } else sc.classList.add("hidden");
+}
+async function submitTextAnswer(qid){
+  const inp = document.getElementById("melodyInput");
+  const msg = document.getElementById("teamMsg");
+  const txt = inp ? inp.value.trim() : "";
+  if(!txt){ msg.innerHTML = '<div class="err">Nejdřív napište svou odpověď.</div>'; return; }
+  try{
+    const r = await rpc("kviz_submit_text_answer", {p_team_id: myTeam.team_id, p_token: myTeam.team_token, p_question_id: qid, p_text: txt});
+    if(r.ok){ myText[qid] = txt; teamRenderKey = ""; renderTeam(true); }
+    else msg.innerHTML = '<div class="err">Odpověď nešla odeslat: '+esc(rpcErrorText(r.error))+'</div>';
+  }catch(e){
+    msg.innerHTML = '<div class="err">Chyba spojení s databází. Zkuste to prosím znovu.</div>';
+  }
 }
 async function submitAnswer(qid, chosen){
   const msg = document.getElementById("teamMsg");
@@ -839,7 +874,7 @@ function renderScreen(){
     h += '<div class="theme">Správné odpovědi — '+esc(q? q.theme_name : "")+'</div>';
     (S.topic_review||[]).forEach(r=>{
       h += '<div class="rev-card"><div class="rq">'+r.position+'. '+esc(r.text)+'</div>'
-         + '<div class="ra">Správně: <b>'+LETTERS[r.correct_index]+') '+esc(r.options[r.correct_index])+'</b></div>'
+         + '<div class="ra">Správně: <b>'+(r.is_melody ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b></div>'
          + (r.explanation?'<div class="re">'+esc(r.explanation)+'</div>':'') + '</div>';
     });
   } else if(q){
@@ -851,7 +886,9 @@ function renderScreen(){
     const qBody = '<div class="q">'+esc(q.text)+'</div>'
        + '<div class="big-timer" id="bigTimer"></div>'
        + '<div class="timer-track"><i id="bigTimerBar"></i></div>'
-       + '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>'
+       + (((thNow && thNow.is_melody) || q.media_type === "audio")
+         ? '<div class="answered">🎵 Melodie se poznává bez nápovědy — název filmu napište v aplikaci svého týmu.</div>'
+         : '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>')
        + '<div class="answered" id="answeredLine">'+answeredHTML()+'</div>'
        + (R.phase === "closed" ? '<p style="color:#ff8080;font-weight:800;font-size:clamp(18px,2vw,26px)">Odpovídání uzavřeno</p>' : '');
     h += '<div class="theme">Téma '+(R.theme_index+1)+' · '+esc(q.theme_name)+' · otázka '+q.position+' · '+(q.difficulty==="easy"?"lehká":"extrémně těžká")+' · za '+q.points+' b</div>'
@@ -889,7 +926,7 @@ function renderHostBar(R){
   h += '<button class="btn sec" onclick="openScreen()">🖥️ Otevřít plátno (nová záložka)</button>';
   if(R.is_rehearsal) h += '<button class="btn red" onclick="endRehearsal()">✖ Ukončit zkoušku</button>';
   else if(R.phase !== "finished") h += '<button class="btn red" onclick="hostAction(\'finish\')">✖ Ukončit kvíz</button>';
-  if(R.phase === "finished" && !R.is_rehearsal) h += '<button class="btn" onclick="restartRound()">🔁 Spustit znovu (vynulovat kolo)</button>';
+  if(R.phase === "finished" && !R.is_rehearsal) h += '<button class="btn" onclick="restartRound()">🔁 Začít znovu (archivovat výsledky a nové kolo)</button>';
   if(R.phase === "finished" && R.is_rehearsal) h += '<button class="btn red" onclick="endRehearsal()">✖ Ukončit zkoušku</button>';
   bar.innerHTML = h;
 }
@@ -1033,13 +1070,64 @@ function renderConsole(){
   if(q.media_type === "image" && q.media_url) h += '<img class="photo" src="'+esc(q.media_url)+'" alt="Náhled fotografie">';
   if(q.media_type === "audio" && q.media_url) h += '<audio controls preload="auto" src="'+esc(q.media_url)+'"></audio><div class="small">Náhled melodie jen pro vás — divákům hraje z plátna.</div>';
   if(q.media_type === "video" && q.media_url) h += '<iframe class="video" src="'+esc(q.media_url)+'" allow="encrypted-media" allowfullscreen></iframe>';
-  h += '<div class="opts">' + q.options.map((o,i)=>{
-      const corr = aq && aq.correct_index === i;
-      return '<div class="opt'+(corr ? " correct" : "")+'"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+(corr ? ' ✅ správná odpověď' : '')+'</span></div>';
-    }).join("") + '</div>';
-  if(!aq) h += '<p class="small">Správná odpověď se načítá…</p>';
-  else if(aq.explanation) h += '<p class="small">Vysvětlení (ukáže se až po odhalení tématu): '+esc(aq.explanation)+'</p>';
+  const themeC = (S.themes || []).find(t=> t.position === q.theme_position);
+  const isMelC = !!(q.is_melody || (themeC && themeC.is_melody) || q.media_type === "audio");
+  const revealedC = ["reveal", "standings", "finished"].includes(R.phase);
+  if(isMelC && !revealedC){
+    h += '<p class="small">🎵 Melodie se hádá <b>bez nápovědy</b> — možnosti ani správná odpověď se před odhalením tématu neukazují (ani tady v konzoli). Týmy píšou název filmu volným textem; jejich odpovědi ohodnotíte po odhalení tématu níže.</p>';
+  } else {
+    h += '<div class="opts">' + q.options.map((o,i)=>{
+        const corr = aq && aq.correct_index === i;
+        return '<div class="opt'+(corr ? " correct" : "")+'"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+(corr ? ' ✅ správná odpověď' : '')+'</span></div>';
+      }).join("") + '</div>';
+    if(!aq) h += '<p class="small">Správná odpověď se načítá…</p>';
+    else if(aq.explanation) h += '<p class="small">Vysvětlení (ukáže se až po odhalení tématu): '+esc(aq.explanation)+'</p>';
+  }
+  if(isMelC && (R.phase === "reveal" || R.phase === "standings"))
+    h += '<div id="consoleGrading"><p class="small">Hodnocení textových odpovědí týmů se načítá…</p></div>';
   cq.innerHTML = h;
+  if(isMelC && (R.phase === "reveal" || R.phase === "standings")) loadGrading(R.id, q.theme_position);
+}
+async function loadGrading(roundId, themePosition){
+  const box = document.getElementById("consoleGrading");
+  if(!box) return;
+  try{
+    const st = await rpc("kviz_admin_get_state", {p_code: CFG.ADMIN_CODE, p_round_id: roundId});
+    if(!st || st.error || !st.admin_themes) { box.innerHTML = '<p class="small">Hodnocení se nepodařilo načíst.</p>'; return; }
+    const th = st.admin_themes.find(t=> t.position === themePosition);
+    if(!th){ box.innerHTML = ""; return; }
+    let h = '<h4 style="margin:14px 0 6px">✍️ Hodnocení melodií — označte správné odpovědi (3 body)</h4>';
+    let any = false;
+    th.questions.forEach(q=>{
+      const correctName = q.options[q.correct_index];
+      const rows = [];
+      (st.admin_teams || []).forEach(t=> (t.answers || []).forEach(a=>{
+        if(a.question_id === q.id && a.answer_text) rows.push({team: t.name, a});
+      }));
+      h += '<div class="small" style="margin-top:10px"><b>'+q.position+'. otázka</b> — správně: <b style="color:var(--ok)">'+esc(correctName)+'</b></div>';
+      if(!rows.length) h += '<div class="small">Žádný tým tuto melodii textově neuhádal / neodpověděl.</div>';
+      rows.forEach(({team, a})=>{
+        any = true;
+        h += '<div class="grade-row"><span><b>'+esc(team)+'</b>: „'+esc(a.answer_text)+'“</span>'
+          + '<span style="display:flex;gap:6px;align-items:center">'
+          + (a.correct ? '<span class="badge done">správně · 3 b</span>' : '<span class="badge">'+(a.points_earned ? '' : 'nehodnoceno / 0 b')+'</span>')
+          + '<button class="btn" type="button" onclick="gradeAnswer('+a.id+', true)">✓ Správně</button>'
+          + '<button class="btn sec" type="button" onclick="gradeAnswer('+a.id+', false)">✗ Špatně</button></span></div>';
+      });
+    });
+    if(!any) h += '<p class="small">Zatím žádné textové odpovědi týmů k hodnocení.</p>';
+    box.innerHTML = h;
+  }catch(e){
+    box.innerHTML = '<p class="small">Hodnocení se nepodařilo načíst (spojení).</p>';
+  }
+}
+async function gradeAnswer(answerId, correct){
+  try{
+    const r = await rpc("kviz_admin_grade_answer", {p_code: CFG.ADMIN_CODE, p_answer_id: answerId, p_correct: correct});
+    if(r.error){ alert("Hodnocení se nezdařilo: " + r.error); return; }
+    if(S) loadGrading(S.round.id, S.current_question ? S.current_question.theme_position : 0);
+    refresh();
+  }catch(e){ alert("Chyba spojení s databází."); }
 }
 async function hostAction(action, payload){
   try{
@@ -1055,9 +1143,11 @@ async function endRehearsal(){
   if(r.error) alert(r.error); refresh();
 }
 async function restartRound(){
-  if(!confirm("Vynulovat kolo? Smažou se týmy, odpovědi i pořadí tohoto kola (otázky zůstanou).")) return;
-  const r = await rpc("kviz_admin_reset_round", {p_code: CFG.ADMIN_CODE, p_round_id: S.round.id});
-  if(r.error) alert(r.error); refresh();
+  if(!confirm("Začít kolo znovu? Výsledky skončeného kola se uloží do archivu, týmy a body se vyčistí a kolo se vrátí na začátek s otevřeným přihlašováním. Otázky zůstávají.")) return;
+  const r = await rpc("kviz_admin_restart_round", {p_code: CFG.ADMIN_CODE, p_round_id: S.round.id});
+  if(r.error) alert("Restart se nezdařil: " + r.error);
+  else alert("Hotovo — výsledky jsou uložené v archivu (záznam č. " + r.archive_id + ") a kolo je prázdné, připravené na nový běh.");
+  refresh();
 }
 document.addEventListener("keydown", (e)=>{
   // Zkratky řídí hru jen v konzoli moderátora (a jen po jejím odemčení kódem).
@@ -1121,6 +1211,13 @@ document.getElementById("btnRehearsal").onclick = async ()=>{
   const r = await rpc("kviz_admin_start_rehearsal", {p_code: CFG.ADMIN_CODE, p_round_id: adminS.round.id});
   if(r.error) alert(r.error === "rehearsal_running" ? "Zkouška už běží — nejdřív ji ukončete (na plátně nebo smazáním jejího kola)." : r.error);
   else { alert("Zkouška běží jako kopie kola. Otevřete Plátno a hrajte nanečisto."); refreshAdmin(); refresh(); }
+};
+document.getElementById("btnRestartArchive").onclick = async ()=>{
+  if(!confirm("Uložit výsledky vybraného kola do archivu a začít znovu? Týmy a body se vyčistí, otázky zůstanou a přihlašování týmů se otevře.")) return;
+  const r = await rpc("kviz_admin_restart_round", {p_code: CFG.ADMIN_CODE, p_round_id: adminS.round.id});
+  if(r.error) alert("Restart se nezdařil: " + r.error);
+  else alert("Hotovo — výsledky jsou uložené v archivu (záznam č. " + r.archive_id + "), kolo je prázdné a připravené na nový běh.");
+  refreshAdmin(); refresh();
 };
 document.getElementById("btnDeleteRound").onclick = async ()=>{
   if(!confirm("Opravdu smazat vybrané kolo včetně týmů a odpovědí?")) return;
