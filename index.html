@@ -400,7 +400,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.7 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.8 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -414,7 +414,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.7";
+const APP_VERSION = "2026-12-19.8";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -861,28 +861,18 @@ function mediaHTML(q, big){
   if(q.media_type === "image") return '<div class="media-frame"><img class="photo" src="'+esc(q.media_url)+'" alt="Fotografie z filmu" draggable="false"></div>';
   return "";
 }
-/* Trailery jsou na webu uložené jako textové díly base64 (GitHub nepustí
-   binární video přes nasazovací nástroj) — prohlížeč si je po otevření
-   otázky stáhne, složí zpět do mp4 a přehraje. Název souboru i dat je
-   neutrální, žádný název filmu se nikde neobjeví. */
-async function loadTrailerVideo(v){
+/* Trailery běží jako vlastní mp4 soubory přímo z webu kvízu (GitHub Pages
+   je umí streamovat po částech) — žádný YouTube, žádný název filmu
+   v přehrávači ani v názvu souboru. */
+function loadTrailerVideo(v){
   const url = v.getAttribute("data-vsrc"); v.removeAttribute("data-vsrc");
   const note = v.parentElement ? v.parentElement.querySelector(".vload") : null;
-  try{
-    let b64 = "";
-    for(let i = 1; i <= 4; i++){
-      const r = await fetch(url + ".b64." + i);
-      if(!r.ok) break;
-      b64 += (await r.text()).trim();
-    }
-    if(!b64) throw new Error("no parts");
-    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
-    for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    v.src = URL.createObjectURL(new Blob([bytes], {type: "video/mp4"}));
-    if(note) note.remove();
-  }catch(e){
+  v.addEventListener("loadeddata", ()=>{ if(note) note.remove(); }, {once: true});
+  v.addEventListener("error", ()=>{
     if(note) note.textContent = "Trailer se nepodařilo načíst — zkontrolujte připojení k internetu a obnovte stránku.";
-  }
+  }, {once: true});
+  v.src = url;
+  v.load();
 }
 function hydrateVideos(root){
   if(root) root.querySelectorAll("video[data-vsrc]").forEach(loadTrailerVideo);
