@@ -154,7 +154,7 @@
     .qsplit img.photo{max-width:96vw;max-height:40vh}
   }
   .stage audio{width:min(760px,92vw);height:56px}
-  .stage iframe.video{width:min(1280px,95vw);aspect-ratio:16/9;border:0;border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.7)}
+  .stage iframe.video,.stage video.video{width:min(1280px,95vw);aspect-ratio:16/9;border:0;border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.7)}
   .media-frame{margin:1.5vh auto}
   .answered{font-size:clamp(19px,2.3vw,30px);color:var(--muted);margin-top:2.2vh}
   .answered .names{color:var(--text);font-weight:700}
@@ -201,7 +201,7 @@
   .console-q .opt.correct .L{background:var(--ok);color:#06280f}
   .console-q img.photo{max-width:100%;max-height:260px;border-radius:12px;border:2px solid var(--gold);display:block;margin:10px auto}
   .console-q audio{width:100%;height:48px;margin-top:10px}
-  .console-q iframe.video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:10px}
+  .console-q iframe.video,.console-q video.video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:10px}
   /* velký odpočet přímo v konzoli moderátora */
   .console-timer{font-size:clamp(30px,6vw,46px);margin:12px 0 4px}
   /* výběr tématu v konzoli */
@@ -237,7 +237,7 @@
     .wrap{padding:12px 10px 24px}.card{padding:17px 14px}
     header.top img{height:44px} nav.main a{flex:1;justify-content:center;padding:13px 8px;font-size:15px}
     .opt{padding:17px 14px;font-size:18px;min-height:64px}
-    .stage{min-height:0;padding:2vh 1vw}.stage img.photo,.stage iframe.video{width:99vw}
+    .stage{min-height:0;padding:2vh 1vw}.stage img.photo,.stage iframe.video,.stage video.video{width:99vw}
     th,td{padding:8px}
   }
 </style>
@@ -343,6 +343,11 @@
         <div id="consoleThemes"></div>
         <p class="small" id="consoleThemesNote"></p>
       </div>
+      <div class="card" id="consoleStandCard">
+        <h3 style="margin-top:0">🏆 Průběžné pořadí týmů — vidíte pořád</h3>
+        <div id="consoleStand"></div>
+        <p class="small">Tlačítkem <b>🏆 Ukázat pořadí všem</b> nahoře pořadí jedním kliknutím ukážete i na plátně a týmům v telefonech; tlačítkem <b>🙈 Skrýt pořadí</b> ho zase schováte a hra pokračuje dál.</p>
+      </div>
       <div class="card">
         <h3 style="margin-top:0">Jak zapojit plátno na projektor</h3>
         <p class="small" style="font-size:14px">
@@ -395,7 +400,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.5 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.6 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -409,7 +414,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.5";
+const APP_VERSION = "2026-12-19.6";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -601,7 +606,7 @@ function renderTeam(force){
   const key = [S.round.id, S.round.phase, S.round.theme_index, S.round.question_index,
     q0 ? q0.id : 0, q0 ? (myAnswer[q0.id] ?? "-") : "-", q0 ? (myText[q0.id] ?? "-") : "-",
     (S.round.phase === "open" && left0 === 0) ? "expired" : "",
-    myTeamInRound() ? "in" : "out",
+    myTeamInRound() ? "in" : "out", S.round.show_standings ? "sh" : "",
     (S.topic_review ? S.topic_review.length : 0), (S.standings ? JSON.stringify(S.standings).length : 0)
   ].join("|");
   if(!force && key === teamRenderKey) return;
@@ -649,15 +654,18 @@ function renderTeam(force){
     const expired = left0 === 0;
     const themeNow = (S.themes || []).find(t=> t.position === q.theme_position);
     const isMel = !!(q.is_melody || (themeNow && themeNow.is_melody) || q.media_type === "audio");
-    const isEmoji = !!((themeNow && /emoji/i.test(themeNow.name)) || /emoji/i.test(q.theme_name || ""));
-    const isTxt = isMel || isEmoji;
+    const isEmoji = !!((themeNow && /emoji/i.test(themeNow.name)) || /emoji/i.test(q.theme_name || "") || q.media_type === "emoji");
+    const isFoto = q.media_type === "image";
+    const isTxt = isMel || isEmoji || isFoto;
     if(isTxt){
-      // Melodie i emoji se PÍŠOU: volný text (název filmu), žádné A–D a žádné možnosti jako nápověda.
+      // Melodie, emoji i fotografie se PÍŠOU: volný text (název filmu), žádné A–D a žádné možnosti jako nápověda.
       const sent = myText[q.id];
       opts.innerHTML = '<div class="melody-box">'
         + (isMel
           ? '<label>🎵 Napište svou odpověď — z jakého filmu melodie je (případně kdo ji složil, podle otázky):</label>'
-          : '<label>🎬 Napište svou odpověď — jaký film emoji znázorňují:</label>')
+          : (isFoto
+            ? '<label>📷 Napište svou odpověď — z jakého filmu fotografie na plátně pochází:</label>'
+            : '<label>🎬 Napište svou odpověď — jaký film emoji znázorňují:</label>'))
         + '<input id="melodyInput" type="text" autocomplete="off" placeholder="Název filmu…" value="'+esc(sent || "")+'"'+(expired ? " disabled" : "")+'>'
         + '<button class="btn big" type="button" id="btnMelodySend" style="margin-top:10px"'+(expired ? " disabled" : "")+'>'+(sent !== undefined ? "Přepsat odpověď" : "Odeslat odpověď")+'</button></div>';
       const sb = document.getElementById("btnMelodySend");
@@ -691,10 +699,10 @@ function renderTeam(force){
     rc.classList.remove("hidden");
     const curThT = (S.themes || []).find(t=> t.position === (S.round.theme_index + 1));
     const curTxtT = !!(curThT && (curThT.is_melody || /emoji/i.test(curThT.name)));
-    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+((r.is_melody || curTxtT) ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
+    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+((r.is_melody || curTxtT || r.media_type === "image" || r.media_type === "emoji") ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
   } else rc.classList.add("hidden");
   const sc = document.getElementById("teamStandCard");
-  if(ph === "standings" || ph === "finished" || ph === "reveal"){
+  if(ph === "standings" || ph === "finished" || ph === "reveal" || S.round.show_standings){
     sc.classList.remove("hidden"); fmtStandings(S.standings, document.getElementById("teamStand"), false);
   } else sc.classList.add("hidden");
 }
@@ -841,7 +849,12 @@ if(hostUnlocked) unlockConsole();
 function mediaHTML(q, big){
   if(!q || !q.media_url) return "";
   if(q.media_type === "audio") return '<div class="media-frame"><div style="font-size:44px">🎵</div><audio controls preload="auto" src="'+esc(q.media_url)+'"></audio><div class="small">Melodie hraje jen z plátna. Název zazní až po odhalení tématu.</div></div>';
-  if(q.media_type === "video") return '<div class="media-frame"><iframe class="video" src="'+esc(q.media_url)+'" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>';
+  if(q.media_type === "video"){
+    // Vlastní soubor (mp4) = trailer běží z našeho webu: YouTube název videa
+    // ani náhled s názvem filmu se nikdy neukáže. Externí odkaz = iframe.
+    if(/\.mp4($|\?)/i.test(q.media_url)) return '<div class="media-frame"><video class="video" controls preload="auto" src="'+esc(q.media_url)+'"></video></div>';
+    return '<div class="media-frame"><iframe class="video" src="'+esc(q.media_url)+'" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>';
+  }
   if(q.media_type === "image") return '<div class="media-frame"><img class="photo" src="'+esc(q.media_url)+'" alt="Fotografie z filmu" draggable="false"></div>';
   return "";
 }
@@ -856,7 +869,7 @@ function renderScreen(){
   // Klíč fáze/otázky: když se nemění, plátno se NEPŘEKRESLUJE — jinak by se každé
   // 2 s restartovala melodie/trailer a mizela tlačítka pod rukou. Počty odpovědí
   // se při stejném klíči aktualizují jen v řádku #answeredLine.
-  const key = [R.id, R.phase, R.theme_index, R.question_index, q ? q.id : 0,
+  const key = [R.id, R.phase, R.theme_index, R.question_index, q ? q.id : 0, R.show_standings ? "sh" : "",
     R.phase === "waiting" ? (S.teams ? S.teams.length : 0) : 0,
     (R.phase === "standings" || R.phase === "finished" || R.phase === "reveal")
       ? JSON.stringify(S.standings || "") + JSON.stringify(S.topic_review || "") : ""].join("|");
@@ -881,7 +894,7 @@ function renderScreen(){
     h += '<div class="theme">Správné odpovědi — '+esc(q? q.theme_name : "")+'</div>';
     (S.topic_review||[]).forEach(r=>{
       h += '<div class="rev-card"><div class="rq">'+r.position+'. '+esc(r.text)+'</div>'
-         + '<div class="ra">Správně: <b>'+((r.is_melody || /emoji/i.test(q ? (q.theme_name || "") : "")) ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b></div>'
+         + '<div class="ra">Správně: <b>'+((r.is_melody || r.media_type === "image" || r.media_type === "emoji" || /emoji/i.test(q ? (q.theme_name || "") : "")) ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b></div>'
          + (r.explanation?'<div class="re">'+esc(r.explanation)+'</div>':'') + '</div>';
     });
   } else if(q){
@@ -895,9 +908,11 @@ function renderScreen(){
        + '<div class="timer-track"><i id="bigTimerBar"></i></div>'
        + (((thNow && thNow.is_melody) || q.media_type === "audio")
          ? '<div class="answered">🎵 Melodie se poznává bez nápovědy — název filmu napište v aplikaci svého týmu.</div>'
-         : ((thNow && /emoji/i.test(thNow.name)) || /emoji/i.test(q.theme_name || "")
+         : ((thNow && /emoji/i.test(thNow.name)) || /emoji/i.test(q.theme_name || "") || q.media_type === "emoji"
            ? '<div class="answered">🎬 Poznejte film podle emoji — bez nápovědy, název filmu napište v aplikaci svého týmu.</div>'
-           : '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>'))
+           : (q.media_type === "image"
+             ? '<div class="answered">📷 Poznejte film podle fotografie — bez nápovědy, název filmu napište v aplikaci svého týmu.</div>'
+             : '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>')))
        + '<div class="answered" id="answeredLine">'+answeredHTML()+'</div>'
        + (R.phase === "closed" ? '<p style="color:#ff8080;font-weight:800;font-size:clamp(18px,2vw,26px)">Odpovídání uzavřeno</p>' : '');
     h += '<div class="theme">Téma '+(R.theme_index+1)+' · '+esc(q.theme_name)+' · otázka '+q.position+' · '+(q.difficulty==="easy"?"lehká":"extrémně těžká")+' · za '+q.points+' b</div>'
@@ -907,6 +922,11 @@ function renderScreen(){
     } else {
       h += mediaHTML(q, true) + qBody;
     }
+  }
+  if(R.show_standings && (R.phase === "open" || R.phase === "closed" || R.phase === "reveal")){
+    // Moderátor jedním kliknutím ukázal pořadí — plátno místo otázky ukáže
+    // průběžné pořadí, dokud ho moderátor zase neskryje. Hra běží dál.
+    h = '<div class="theme">🏆 Průběžné pořadí</div><div id="screenStand"></div>';
   }
   stage.innerHTML = h;
   const ss = document.getElementById("screenStand");
@@ -932,6 +952,8 @@ function renderHostBar(R){
   if(R.phase === "open" || R.phase === "closed") h += hostBtn("🔎 Odhalit téma (po poslední otázce)", "reveal", "sec");
   if(R.phase === "reveal") h += hostBtn("🏆 Zobrazit pořadí tématu", "standings");
   if(R.phase === "standings") h += hostBtn(R.theme_index >= 7 ? "🏁 Vyhlásit vítěze (konec)" : "⏭️ Další téma", "next_topic");
+  if(R.phase !== "waiting" && R.phase !== "finished")
+    h += R.show_standings ? hostBtn("🙈 Skrýt pořadí", "hide_standings", "sec") : hostBtn("🏆 Ukázat pořadí všem", "show_standings");
   h += '<button class="btn sec" onclick="openScreen()">🖥️ Otevřít plátno (nová záložka)</button>';
   if(R.is_rehearsal) h += '<button class="btn red" onclick="endRehearsal()">✖ Ukončit zkoušku</button>';
   else if(R.phase !== "finished") h += '<button class="btn red" onclick="hostAction(\'finish\')">✖ Ukončit kvíz</button>';
@@ -1051,7 +1073,7 @@ function renderConsole(){
     adminPlayedThemes ? [...adminPlayedThemes].sort((a,b)=>a-b).join(",") : "-",
     gotoUnsupported ? "g0" : "g1",
     JSON.stringify(playedMarks[R.id] || {}),
-    (R.phase === "standings" || R.phase === "finished") ? JSON.stringify(S.standings || "") : ""].join("|");
+    JSON.stringify(S.standings || ""), R.show_standings ? "sh" : ""].join("|");
   if(key === consoleRenderKey) return;
   consoleRenderKey = key;
   const left = deadlineLeft();
@@ -1066,6 +1088,8 @@ function renderConsole(){
   if((R.phase === "reveal" || R.phase === "standings" || R.phase === "finished") && R.theme_index >= 0)
     markThemePlayed(R.id, R.theme_index + 1);
   renderThemePicker(R);
+  const cst = document.getElementById("consoleStand");
+  if(cst) fmtStandings(S.standings, cst, false);
   const cq = document.getElementById("consoleQ");
   if(!q){
     cq.innerHTML = '<p class="small">'+(R.phase === "finished"
@@ -1078,10 +1102,13 @@ function renderConsole(){
     + '<div class="team-qtext">'+esc(q.text)+'</div>';
   if(q.media_type === "image" && q.media_url) h += '<img class="photo" src="'+esc(q.media_url)+'" alt="Náhled fotografie">';
   if(q.media_type === "audio" && q.media_url) h += '<audio controls preload="auto" src="'+esc(q.media_url)+'"></audio><div class="small">Náhled melodie jen pro vás — divákům hraje z plátna.</div>';
-  if(q.media_type === "video" && q.media_url) h += '<iframe class="video" src="'+esc(q.media_url)+'" allow="encrypted-media" allowfullscreen></iframe>';
+  if(q.media_type === "video" && q.media_url) h += /\.mp4($|\?)/i.test(q.media_url)
+    ? '<video class="video" controls preload="auto" src="'+esc(q.media_url)+'"></video>'
+    : '<iframe class="video" src="'+esc(q.media_url)+'" allow="encrypted-media" allowfullscreen></iframe>';
   const themeC = (S.themes || []).find(t=> t.position === q.theme_position);
   const isMelC = !!(q.is_melody || (themeC && themeC.is_melody) || q.media_type === "audio");
-  const isTxtC = isMelC || !!((themeC && /emoji/i.test(themeC.name)) || /emoji/i.test(q.theme_name || ""));
+  const isTxtC = isMelC || q.media_type === "image" || q.media_type === "emoji"
+    || !!((themeC && /emoji/i.test(themeC.name)) || /emoji/i.test(q.theme_name || ""));
   const revealedC = ["reveal", "standings", "finished"].includes(R.phase);
   if(isTxtC && !revealedC){
     h += '<p class="small">🎵🎬 Psané téma se hádá <b>bez nápovědy</b> — možnosti ani správná odpověď se před odhalením tématu neukazují (ani tady v konzoli). Týmy píšou název filmu volným textem. Jejich odpovědi uvidíte po odhalení tématu níže — <b>body si týmům zapíšete ručně sami, systém psané odpovědi nehodnotí</b>, jen je přijímá.</p>';
@@ -1110,9 +1137,11 @@ async function loadMelodyReview(roundId, themePosition){
     if(!th){ box.innerHTML = ""; return; }
     const totals = {}; (st.standings || []).forEach(s=> totals[s.team_id] = s.total);
     const isMelTh = !!th.is_melody;
-    const kindWord = isMelTh ? "melodie" : "emoji";
+    const isFotoTh = !isMelTh && th.questions.some(x=> x.media_type === "image");
+    const kindWord = isMelTh ? "melodie" : (isFotoTh ? "fotografie" : "emoji");
+    const kindIcon = isMelTh ? "🎵 Melodie" : (isFotoTh ? "📷 Fotografie z filmu" : "🎬 Emoji");
     const ptsPer = th.questions.length ? th.questions[0].points : (isMelTh ? 3 : 1);
-    let h = '<h4 style="margin:14px 0 6px">'+(isMelTh ? "🎵 Melodie" : "🎬 Emoji")+' — správné filmy a co týmy napsaly</h4>'
+    let h = '<h4 style="margin:14px 0 6px">'+kindIcon+' — správné filmy a co týmy napsaly</h4>'
       + '<p class="small">Jen pro vaši kontrolu: <b>systém psané odpovědi nehodnotí a žádné body sám nepřiděluje.</b> Vyhodnocení je na vás — za každou správnou odpověď týmu ručně přičtěte '+ptsPer+' b v části níže.</p>';
     let any = false;
     th.questions.forEach(q=>{
@@ -1328,13 +1357,18 @@ async function deleteQuestion(qid){
 function renderAdminTeams(){
   const el = document.getElementById("tab-teams");
   let h = '<div class="card"><h3>Týmy ('+adminS.admin_teams.length+')</h3>';
-  h += '<table><tr><th>Tým</th><th>Kapitán</th><th>Kontakt</th><th>Typ</th><th>Body</th><th>Ruční body (např. za melodie)</th></tr>';
+  h += '<table><tr><th>Tým</th><th>Kapitán</th><th>Kontakt</th><th>Typ</th><th>Body</th><th>Ruční body (např. za melodie)</th><th>Úpravy týmu</th></tr>';
   const totals = {}; (adminS.standings||[]).forEach(s=> totals[s.team_id] = s.total);
   adminS.admin_teams.forEach(t=>{
-    h += '<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.captain||"")+'</td><td>'+esc(t.email||"")+'<br>'+esc(t.phone||"")+'</td><td>'+(t.is_paper?'📝 papír':'📱 app')+'</td><td><b>'+(totals[t.id]||0)+' b</b></td>'
+    h += '<tr><td><input id="ste_name_'+t.id+'" type="text" value="'+esc(t.name)+'" style="min-width:130px" aria-label="Název týmu"></td>'
+      + '<td><input id="ste_captain_'+t.id+'" type="text" value="'+esc(t.captain||"")+'" style="min-width:110px" aria-label="Kapitán"></td>'
+      + '<td><input id="ste_email_'+t.id+'" type="text" value="'+esc(t.email||"")+'" placeholder="e-mail" style="min-width:150px" aria-label="E-mail"><br><input id="ste_phone_'+t.id+'" type="text" value="'+esc(t.phone||"")+'" placeholder="telefon" style="min-width:130px;margin-top:4px" aria-label="Telefon"></td>'
+      + '<td>'+(t.is_paper?'📝 papír':'📱 app')+'</td><td><b>'+(totals[t.id]||0)+' b</b></td>'
       + '<td><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="sadj_pts_'+t.id+'" type="number" value="3" style="width:64px" aria-label="Body">'
       + '<input id="sadj_note_'+t.id+'" type="text" value="melodie" style="width:100px" aria-label="Poznámka">'
-      + '<button class="btn" type="button" onclick="adjustPointsAdmin('+t.id+')">Přičíst</button></span></td></tr>';
+      + '<button class="btn" type="button" onclick="adjustPointsAdmin('+t.id+')">Přičíst</button></span></td>'
+      + '<td><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" type="button" onclick="updateTeamAdmin('+t.id+')">💾 Uložit změny</button>'
+      + '<button class="btn red" type="button" onclick="deleteTeamAdmin('+t.id+')">🗑 Smazat tým</button></span></td></tr>';
   });
   h += '</table><div class="hostbar" style="justify-content:flex-start">'
      + '<button class="btn" onclick="exportCSV()">⬇ Export CSV (týmy, odpovědi, výsledky)</button></div></div>';
@@ -1350,10 +1384,14 @@ function renderAdminTeams(){
       h += '<p class="small" style="margin-bottom:2px"><b>'+esc(th.name)+'</b></p>';
       th.questions.forEach(q=>{
         const a = t.answers.find(x=>x.question_id===q.id);
+        const wq = th.is_melody || /emoji/i.test(th.name) || q.media_type === "image" || q.media_type === "emoji";
         h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0"><span class="small" style="min-width:200px">'+q.position+'. '+esc(q.text.slice(0,50))+'</span>'
-           + [0,1,2,3].map(i=>'<button class="btn '+(a && a.chosen_index===i ? "" : "sec")+'" style="padding:8px 13px" onclick="setPaper('+t.id+','+q.id+','+i+')">'+LETTERS[i]+'</button>').join("")
-           + '<button class="btn sec" style="padding:8px 13px" onclick="setPaper('+t.id+','+q.id+',null)">✖</button>'
-           + (a ? '<span class="small">'+a.points_earned+' b</span>' : '') + '</div>';
+           + (wq
+             ? '<span class="small">✍️ psaná otázka — tým odpovídá na papír, body přičtěte ručně v tabulce týmů nahoře</span>'
+             : [0,1,2,3].map(i=>'<button class="btn '+(a && a.chosen_index===i ? "" : "sec")+'" style="padding:8px 13px" onclick="setPaper('+t.id+','+q.id+','+i+')">'+LETTERS[i]+'</button>').join("")
+               + '<button class="btn sec" style="padding:8px 13px" onclick="setPaper('+t.id+','+q.id+',null)">✖</button>'
+               + (a ? '<span class="small">'+a.points_earned+' b</span>' : ''))
+           + '</div>';
       });
     });
   });
@@ -1383,6 +1421,25 @@ async function addPaperTeam(){
     msg.innerHTML = '<div class="err">Chyba spojení s databází — tým se neuložil, zkuste to znovu.</div>';
     btn.disabled = false; btn.textContent = "Přidat papírový tým";
   }
+}
+async function updateTeamAdmin(teamId){
+  const g = id => { const el = document.getElementById(id); return el ? el.value : ""; };
+  try{
+    const r = await rpc("kviz_admin_update_team", {p_code: CFG.ADMIN_CODE, p_team_id: teamId,
+      p_name: g("ste_name_"+teamId), p_captain: g("ste_captain_"+teamId),
+      p_phone: g("ste_phone_"+teamId), p_email: g("ste_email_"+teamId)});
+    if(r.error){ alert("Úprava týmu se neuložila: " + rpcErrorText(r.error)); return; }
+  }catch(e){ alert("Chyba spojení s databází — úprava týmu se neuložila."); return; }
+  refreshAdmin();
+}
+async function deleteTeamAdmin(teamId){
+  const t = (adminS.admin_teams || []).find(x=> x.id === teamId);
+  if(!confirm("Opravdu smazat tým „"+(t ? t.name : teamId)+"“? Smažou se i všechny jeho odpovědi a body — tento krok nejde vrátit.")) return;
+  try{
+    const r = await rpc("kviz_admin_delete_team", {p_code: CFG.ADMIN_CODE, p_team_id: teamId});
+    if(r.error){ alert("Tým se nepodařilo smazat: " + rpcErrorText(r.error)); return; }
+  }catch(e){ alert("Chyba spojení s databází — tým se nesmazal."); return; }
+  refreshAdmin();
 }
 async function adjustPointsAdmin(teamId){
   const ptsEl = document.getElementById("sadj_pts_"+teamId);
@@ -1431,7 +1488,9 @@ function renderAdminMedia(){
          + (has ? '<span class="cnt ok">médium připojeno</span>' : '<span class="cnt bad">MÉDIUM CHYBÍ</span>') + '</p>';
       if(has){
         if(q.media_type === "audio") h += '<audio controls preload="auto" src="'+esc(q.media_url)+'" style="width:min(700px,100%)"></audio>';
-        if(q.media_type === "video") h += '<iframe class="video" style="width:min(900px,100%);aspect-ratio:16/9;border:0;border-radius:12px" src="'+esc(q.media_url)+'" allowfullscreen></iframe>';
+        if(q.media_type === "video") h += /\.mp4($|\?)/i.test(q.media_url)
+          ? '<video controls preload="auto" style="width:min(900px,100%);aspect-ratio:16/9;border:0;border-radius:12px" src="'+esc(q.media_url)+'"></video>'
+          : '<iframe class="video" style="width:min(900px,100%);aspect-ratio:16/9;border:0;border-radius:12px" src="'+esc(q.media_url)+'" allowfullscreen></iframe>';
         if(q.media_type === "image") h += '<img src="'+esc(q.media_url)+'" alt="Fotografie z filmu" style="width:min(900px,100%);height:auto;border-radius:12px;border:2px solid var(--gold)">';
       }
     });
