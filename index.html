@@ -199,6 +199,20 @@
   .console-q img.photo{max-width:100%;max-height:260px;border-radius:12px;border:2px solid var(--gold);display:block;margin:10px auto}
   .console-q audio{width:100%;height:48px;margin-top:10px}
   .console-q iframe.video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:10px}
+  /* velký odpočet přímo v konzoli moderátora */
+  .console-timer{font-size:clamp(30px,6vw,46px);margin:12px 0 4px}
+  /* výběr tématu v konzoli */
+  .theme-pick{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+  .theme-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    background:var(--panel2);border:1.5px solid #4a3a75;border-radius:14px;padding:12px 16px}
+  .theme-row .tn{font-weight:800;font-size:17px}
+  .theme-row.played{opacity:.62}
+  .theme-row.now{border-color:var(--gold);box-shadow:0 0 16px rgba(232,182,76,.25)}
+  .theme-row .btn{padding:10px 18px;min-height:48px;font-size:15px}
+  .badge{font-size:12px;font-weight:900;border-radius:999px;padding:4px 10px;white-space:nowrap;
+    background:#2c2150;border:1px solid #55448c;color:var(--muted)}
+  .badge.done{color:#06280f;background:var(--ok);border-color:var(--ok)}
+  .badge.live{color:#1a1428;background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:var(--gold)}
   table{width:100%;border-collapse:collapse}
   th,td{padding:10px 12px;border-bottom:1px solid #33265a;text-align:left;vertical-align:top}
   th{color:var(--gold)}
@@ -256,6 +270,16 @@
         <button class="btn big" type="submit" id="btnRegister">Přihlásit tým</button>
       </form>
       <div id="regMsg" role="alert"></div>
+      <div class="note" id="rejoinBox">
+        <b>🔙 Už jste přihlášení, ale stránku jste omylem zavřeli?</b><br>
+        Nejrychlejší návrat: otevřete svůj <b>osobní návratový odkaz</b> — ukázal se vám po přihlášení
+        a máte ho v historii prohlížeče; jste hned zpět ve svém týmu, bez nové registrace.<br>
+        Nebo se vraťte přes název týmu a telefon kapitána, které jste zadali při přihlášení:
+        <label>Název vašeho týmu</label><input id="rj_name" autocomplete="off">
+        <label>Telefon kapitána</label><input id="rj_phone" type="tel" autocomplete="tel" inputmode="tel">
+        <button class="btn sec big" type="button" id="btnRejoin">Vrátit se do svého týmu</button>
+        <div id="rejoinMsg" role="alert" style="margin-top:10px"></div>
+      </div>
       <p class="small" id="dbStatus">Stav spojení: načítám…</p>
     </div>
     <div id="teamPlay" class="hidden">
@@ -267,6 +291,7 @@
         <div id="teamMedia"></div>
         <div class="opts" id="teamOpts"></div>
         <div id="teamMsg" style="margin-top:12px"></div>
+        <div id="teamReturn" style="margin-top:14px"></div>
       </div>
       <div class="card hidden" id="teamReviewCard">
         <h3>Správné odpovědi tématu</h3>
@@ -301,6 +326,7 @@
       <div class="card">
         <h3 style="margin-top:0">Stav hry</h3>
         <div class="console-status" id="consoleStatus"></div>
+        <div class="timerbar console-timer hidden" id="consoleTimer"></div>
         <div class="consolebar" id="consoleBar"></div>
         <p class="small">Klávesy v konzoli: <b>mezerník / Enter / →</b> = další krok, <b>F</b> = celá obrazovka.
           Tlačítka vidíte jen vy tady v konzoli — na plátně pro diváky nejsou.</p>
@@ -308,6 +334,11 @@
       <div class="card console-q" id="consoleQCard">
         <h3 style="margin-top:0">Aktuální otázka — jen pro moderátora</h3>
         <div id="consoleQ"></div>
+      </div>
+      <div class="card" id="consoleThemesCard">
+        <h3 style="margin-top:0">🎯 Témata večera — vyberte, co se hraje dál</h3>
+        <div id="consoleThemes"></div>
+        <p class="small" id="consoleThemesNote"></p>
       </div>
       <div class="card">
         <h3 style="margin-top:0">Jak zapojit plátno na projektor</h3>
@@ -360,7 +391,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-18.3 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.1 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -374,19 +405,59 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-18.3";
+const APP_VERSION = "2026-12-19.1";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
 let myTeam = null;
 try{ myTeam = JSON.parse(localStorage.getItem("kviz_team") || "null"); }
 catch(e){ try{ localStorage.removeItem("kviz_team"); }catch(_){} myTeam = null; }
+/* Návrat týmu: osobní návratový odkaz #/tym?t=<id>&k=<token>. Když tým stránku
+   omylem zavře a otevře svůj odkaz (z historie, záložky, zpráv), přihlášení se
+   z odkazu obnoví a uloží — bez nové registrace a bez duplicity týmu. */
+function teamFromUrl(){
+  const h = location.hash || "";
+  const qi = h.indexOf("?");
+  if(qi < 0) return null;
+  const params = new URLSearchParams(h.slice(qi + 1));
+  const t = params.get("t"), k = params.get("k");
+  if(t && k && Number(t) > 0) return {team_id: Number(t), team_token: k, name: ""};
+  return null;
+}
+function returnLink(team){
+  return location.origin + location.pathname + "#/tym?t=" + team.team_id + "&k=" + encodeURIComponent(team.team_token);
+}
+function saveMyTeam(){
+  try{ localStorage.setItem("kviz_team", JSON.stringify(myTeam)); }catch(e){}
+  if(myTeam && history.replaceState)
+    history.replaceState(null, "", location.pathname + location.search + "#/tym?t=" + myTeam.team_id + "&k=" + encodeURIComponent(myTeam.team_token));
+}
+const urlTeam = teamFromUrl();
+if(urlTeam && (!myTeam || myTeam.team_id !== urlTeam.team_id || myTeam.team_token !== urlTeam.team_token)){
+  myTeam = urlTeam;
+  try{ localStorage.setItem("kviz_team", JSON.stringify(myTeam)); }catch(e){}
+}
 let myAnswer = {};         // question_id -> chosen (jen lokální zobrazení zámku)
 let hostUnlocked = sessionStorage.getItem("kviz_host") === "1";
 let adminUnlocked = sessionStorage.getItem("kviz_admin") === "1";
 let adminTab = "edit";
 let teamRenderKey = "", screenRenderKey = "", consoleRenderKey = "", regNotice = "";
 let consoleQMap = null, consoleQMapRound = null; // id otázky -> admin data (jen pro náhled moderátora)
+let adminPlayedThemes = null; // Set pozic témat, ke kterým už existuje aspoň jedna odpověď (z admin dat)
+let gotoUnsupported = false;  // server zatím neumí přímý skok na téma (goto_theme) — záloha je postupný skok vpřed
+let playedMarks = {};         // roundId -> {pozice: true} — témata, která moderátor na tomto zařízení dohrál do odhalení/pořadí
+try{ playedMarks = JSON.parse(localStorage.getItem("kviz_played") || "{}"); }catch(e){ playedMarks = {}; }
+function markThemePlayed(roundId, position){
+  if(!playedMarks[roundId]) playedMarks[roundId] = {};
+  if(playedMarks[roundId][position]) return;
+  playedMarks[roundId][position] = true;
+  try{ localStorage.setItem("kviz_played", JSON.stringify(playedMarks)); }catch(e){}
+}
+function isThemePlayed(R, position){
+  if(adminPlayedThemes && adminPlayedThemes.has(position)) return true;
+  const m = playedMarks[R.id];
+  return !!(m && m[position]);
+}
 const RPC_ERRORS = {
   registration_closed: "Přihlašování je právě zavřené. Moderátor ho musí ve Správě otevřít.",
   name_taken: "Tým s tímto názvem už je přihlášený. Zvolte prosím jiný název týmu.",
@@ -437,6 +508,7 @@ async function refresh(){
     if(myTeam && S.teams && !S.teams.some(t=> t.id === myTeam.team_id) && !S.round.is_rehearsal){
       try{ localStorage.removeItem("kviz_team"); }catch(e){}
       myTeam = null; myAnswer = {}; teamRenderKey = "";
+      if(history.replaceState) history.replaceState(null, "", location.pathname + location.search + "#/tym");
       regNotice = "Dřívější přihlášení už v aktuálním kole není (kolo bylo vynulováno nebo smazáno). Přihlaste se prosím znovu.";
     }
     renderTeam(); renderScreen(); renderConsole();
@@ -476,6 +548,20 @@ setInterval(()=>{ // lokální vteřinový odpočet mezi 2s synchronizacemi; nep
   }
   const bt = document.getElementById("bigTimer");
   if(bt){ bt.textContent = left === null ? "" : left + " s"; bt.classList.toggle("low", left!==null && left<=5); }
+  // VELKÝ odpočet přímo v konzoli moderátora — aktualizuje se každých 250 ms,
+  // aby moderátor viděl běžící čas u sebe, nejen stav „nespuštěný“.
+  const ct = document.getElementById("consoleTimer");
+  if(ct){
+    const showC = !!(S && hostUnlocked && (S.round.phase === "open" || S.round.phase === "closed"));
+    ct.classList.toggle("hidden", !showC);
+    if(showC){
+      if(S.round.phase === "closed"){ ct.textContent = "🔒 Odpovídání uzavřeno"; ct.classList.remove("low"); }
+      else if(left === null){ ct.textContent = "⏱️ Odpočet zatím neběží — spusťte ho tlačítkem"; ct.classList.remove("low"); }
+      else { ct.textContent = "⏱️ Zbývá " + left + " s"; ct.classList.toggle("low", left <= 5); }
+    }
+  }
+  const ccv = document.getElementById("consoleTimerChipVal");
+  if(ccv && S && S.round.phase === "open") ccv.textContent = left === null ? "nespuštěný" : (left + " s");
   const bb = document.getElementById("bigTimerBar");
   if(bb && S && S.round.timer_seconds)
     bb.style.width = (left === null ? 100 : Math.max(0, Math.min(100, left / S.round.timer_seconds * 100))) + "%";
@@ -513,7 +599,26 @@ function renderTeam(force){
   if(!force && key === teamRenderKey) return;
   teamRenderKey = key;
   reg.classList.add("hidden"); play.classList.remove("hidden");
-  document.getElementById("teamName").textContent = myTeam.name;
+  const stTeam = S.teams ? S.teams.find(t=> t.id === myTeam.team_id) : null;
+  if(stTeam && stTeam.name && myTeam.name !== stTeam.name){ myTeam.name = stTeam.name; try{ localStorage.setItem("kviz_team", JSON.stringify(myTeam)); }catch(e){} }
+  document.getElementById("teamName").textContent = (stTeam && stTeam.name) || myTeam.name || "";
+  const trEl = document.getElementById("teamReturn");
+  if(trEl){
+    const link = returnLink(myTeam);
+    trEl.innerHTML = '<div class="note">🔖 <b>Váš návratový odkaz:</b> když stránku omylem zavřete, otevřete tento odkaz a jste hned zpět ve svém týmu — bez nové registrace.<br>'
+      + '<span class="small" style="word-break:break-all">'+esc(link)+'</span><br>'
+      + '<button class="btn sec" type="button" id="btnCopyReturn" style="margin-top:8px;min-height:48px">📋 Kopírovat návratový odkaz</button> '
+      + '<button class="btn sec" type="button" id="btnLeaveTeam" style="margin-top:8px;min-height:48px">🚪 Opustit tým na tomto zařízení</button></div>';
+    const bc = document.getElementById("btnCopyReturn");
+    if(bc) bc.onclick = async ()=>{
+      let okCopy = false;
+      try{ await navigator.clipboard.writeText(link); okCopy = true; }catch(e){}
+      if(!okCopy){ try{ okCopy = !!window.prompt("Zkopírujte si svůj návratový odkaz:", link); }catch(e){} }
+      if(okCopy){ bc.textContent = "✅ Odkaz zkopírován"; setTimeout(()=>{ bc.textContent = "📋 Kopírovat návratový odkaz"; }, 2500); }
+    };
+    const bl = document.getElementById("btnLeaveTeam");
+    if(bl) bl.onclick = leaveTeam;
+  }
   const ph = S.round.phase;
   document.getElementById("teamPhase").textContent =
     {waiting:"čeká se na zahájení", open:"probíhá otázka", closed:"odpovídání uzavřeno", reveal:"odhalení odpovědí tématu", standings:"pořadí po tématu", finished:"kvíz skončil"}[ph] || ph;
@@ -576,6 +681,50 @@ async function submitAnswer(qid, chosen){
       : "Chyba spojení s databází. Zkuste to prosím znovu.")+'</div>';
   }
 }
+function leaveTeam(){
+  if(!confirm("Opustit tým na tomto zařízení? Tým zůstává v soutěži přihlášený — vrátit se můžete svým návratovým odkazem nebo přes název týmu a telefon kapitána.")) return;
+  try{ localStorage.removeItem("kviz_team"); }catch(e){}
+  myTeam = null; myAnswer = {}; teamRenderKey = "";
+  if(history.replaceState) history.replaceState(null, "", location.pathname + location.search + "#/tym");
+  renderTeam(true);
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+/* Návrat do týmu přes název + telefon kapitána (RPC kviz_rejoin_team).
+   Dokud RPC na serveru není nasazené (SQL patch), funkce vrací 404 —
+   týmům se ukáže srozumitelná hláška a hlavní cesta je návratový odkaz. */
+document.getElementById("btnRejoin").addEventListener("click", async ()=>{
+  const msg = document.getElementById("rejoinMsg");
+  const btn = document.getElementById("btnRejoin");
+  const name = document.getElementById("rj_name").value.trim();
+  const phone = document.getElementById("rj_phone").value.trim();
+  if(!name || phone.replace(/\D/g,"").length < 9){
+    msg.innerHTML = '<div class="err">Vyplňte název svého týmu a telefon kapitána tak, jak jste je zadali při přihlášení.</div>';
+    return;
+  }
+  if(!S){ msg.innerHTML = '<div class="err">Databáze se ještě načítá — počkejte pár sekund a zkuste to znovu.</div>'; refresh(); return; }
+  if(S.round.is_rehearsal){ msg.innerHTML = '<div class="err">Právě běží zkouška moderátora — návrat do ostrého kola bude možný hned po jejím skončení.</div>'; return; }
+  btn.disabled = true; btn.textContent = "Hledám váš tým…";
+  try{
+    const r = await rpc("kviz_rejoin_team", {p_round_id: S.round.id, p_name: name, p_phone: phone});
+    if(r && r.team_id){
+      myTeam = Object.assign({}, r, {round_id: S.round.id});
+      saveMyTeam();
+      regNotice = ""; teamRenderKey = "";
+      await refresh();
+      renderTeam(true);
+      const play = document.getElementById("teamPlay");
+      if(play) play.scrollIntoView({behavior:"smooth", block:"start"});
+    } else {
+      msg.innerHTML = '<div class="err">Tým s tímto názvem a telefonem jsme nenašli. Zkontrolujte prosím údaje — nebo se přihlaste znovu, případně požádejte moderátora o papírový tým.</div>';
+    }
+  }catch(e){
+    msg.innerHTML = String(e.message).includes("db_not_deployed")
+      ? '<div class="err">Návrat přes telefon zatím na serveru není zapnutý. Použijte prosím svůj návratový odkaz (máte ho v historii prohlížeče), nebo požádejte moderátora.</div>'
+      : '<div class="err">Chyba spojení s databází. Zkuste to prosím znovu.</div>';
+  }finally{
+    btn.disabled = false; btn.textContent = "Vrátit se do svého týmu";
+  }
+});
 document.getElementById("regForm").addEventListener("submit", async (ev)=>{
   ev.preventDefault();
   const msg = document.getElementById("regMsg");
@@ -602,7 +751,7 @@ document.getElementById("regForm").addEventListener("submit", async (ev)=>{
       p_name: name, p_captain: captain, p_email: email, p_phone: phone});
     if(r.team_id){
       myTeam = Object.assign({}, r, {round_id: S.round.id});
-      try{ localStorage.setItem("kviz_team", JSON.stringify(myTeam)); }catch(e){}
+      saveMyTeam(); // uloží přihlášení a nastaví návratový odkaz do adresy (historie prohlížeče)
       regNotice = ""; teamRenderKey = "";
       await refresh();
       renderTeam(true);
@@ -747,6 +896,81 @@ function renderHostBar(R){
 function openScreen(){
   window.open(location.pathname + location.search + "#/platno", "_blank");
 }
+/* Výběr tématu: moderátor si sám volí, které téma se hraje dál — nemusí jít
+   v pevném pořadí 1→8. Odehraná témata jsou označená (odpovědi v databázi
+   + témata dohraná do odhalení/pořadí na tomto zařízení). Přímý skok na
+   libovolné téma umí akce goto_theme po nasazení SQL patche
+   (sql/kviz_tema_vyber_patch.sql); bez patche se vpřed skáče postupnými
+   kroky „další téma“ a skok zpět moderátora srozumitelně odmítne. */
+function renderThemePicker(R){
+  const el = document.getElementById("consoleThemes");
+  if(!el) return;
+  if(!S.themes || !S.themes.length){ el.innerHTML = '<p class="small">Témata se načítají…</p>'; return; }
+  const inGame = R.phase !== "waiting" && R.phase !== "finished";
+  const curPos = R.theme_index + 1;
+  let h = '<div class="theme-pick">';
+  S.themes.forEach(t=>{
+    const isNow = inGame && t.position === curPos;
+    const played = !isNow && isThemePlayed(R, t.position);
+    h += '<div class="theme-row'+(isNow ? " now" : "")+(played ? " played" : "")+'">'
+      + '<span class="tn">'+t.position+'. '+esc(t.name)+(t.is_melody ? ' 🎵' : '')+' <span class="small">('+t.question_count+' otázek)</span></span>'
+      + '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+      + (isNow ? '<span class="badge live">právě se hraje</span>'
+               : played ? '<span class="badge done">odehráno ✓</span>' : '<span class="badge">zatím nehráno</span>')
+      + (isNow ? '' : '<button class="btn" onclick="playTheme('+t.position+')">▶ Hrát toto téma</button>')
+      + '</span></div>';
+  });
+  h += '</div>';
+  el.innerHTML = h;
+  const note = document.getElementById("consoleThemesNote");
+  if(note) note.textContent = gotoUnsupported
+    ? "Pozn.: server zatím neumí přímý skok na dřívější téma — tlačítka fungují pro další témata (skok vpřed). Plný výběr libovolného tématu zapne malý SQL patch v databázi kin (soubor sql/kviz_tema_vyber_patch.sql)."
+    : "Téma můžete vybrat kdykoli, i opakovaně — pořadí večera je na vás. Nedokončené téma zůstane uložené a jde se k němu vrátit; odhalení odpovědí i pořadí po tématu fungují jako dosud.";
+}
+async function playTheme(position){
+  if(!S) return;
+  const R = S.round;
+  const curPos = R.theme_index + 1;
+  const theme = (S.themes || []).find(t=> t.position === position);
+  const tname = theme ? theme.name : ("téma " + position);
+  if(R.phase !== "waiting" && R.phase !== "finished" && position === curPos) return;
+  if((R.phase === "open" || R.phase === "closed") && position !== curPos){
+    const cur = (S.themes || []).find(t=> t.position === curPos);
+    if(!confirm("Téma „"+(cur ? cur.name : curPos)+"“ ještě není dohrané. Přejít teď na téma „"+tname+"“?\n\nUložené odpovědi zůstanou v databázi a k tématu se můžete kdykoli vrátit.")) return;
+  }
+  if(isThemePlayed(R, position) && !confirm("Téma „"+tname+"“ už bylo odehrané. Hrát ho znovu?\n\nTýmy, které už odpověděly, znovu odpovědět nemůžou; ostatní můžou chybějící otázky dohrát.")) return;
+  // z fáze odhalení nejdřív uložit snímek pořadí právě dohraného tématu
+  if(R.phase === "reveal"){
+    try{
+      const rs = await rpc("kviz_host_action", {p_code: CFG.ADMIN_CODE, p_round_id: R.id, p_action: "standings", p_payload: {}});
+      if(rs.error){ alert("Nepodařilo se uložit pořadí dohraného tématu: " + rs.error); return; }
+    }catch(e){ alert("Chyba spojení s databází."); return; }
+  }
+  // 1) přímý skok (umí server po nasazení SQL patche)
+  if(!gotoUnsupported){
+    try{
+      const r = await rpc("kviz_host_action", {p_code: CFG.ADMIN_CODE, p_round_id: R.id, p_action: "goto_theme", p_payload: {theme_index: position - 1}});
+      if(r && !r.error){ refresh(); return; }
+      if(r && r.error === "unknown_action"){ gotoUnsupported = true; }
+      else if(r && r.error){ alert("Skok na téma se nezdařil: " + r.error); return; }
+    }catch(e){ /* chyba spojení — zkusí se postupný skok vpřed */ }
+  }
+  // 2) záložní postup bez patche: postupné kroky „další téma“ (jen vpřed)
+  const fromPos = R.phase === "waiting" ? 0 : curPos;
+  if(position <= fromPos){
+    alert("Na dřívější téma „"+tname+"“ se zatím nejde vrátit — server přímý skok zatím neumí (zapne ho SQL patch v databázi kin). Do té doby prosím vybírejte z dalších, ještě nehraných témat.");
+    consoleRenderKey = ""; renderConsole();
+    return;
+  }
+  const steps = position - fromPos;
+  for(let i = 0; i < steps; i++){
+    try{
+      const rr = await rpc("kviz_host_action", {p_code: CFG.ADMIN_CODE, p_round_id: R.id, p_action: "next_topic", p_payload: {}});
+      if(rr.error){ alert("Přechod na téma se nezdařil: " + rr.error); break; }
+    }catch(e){ alert("Chyba spojení s databází."); break; }
+  }
+  refresh();
+}
 /* Náhled aktuální otázky pro moderátora vč. správné odpovědi.
    Veřejný stav správnou odpověď během hry neobsahuje, proto si konzole
    jednorázově (při změně kola) stáhne admin data a mapu otázek drží v paměti. */
@@ -758,6 +982,12 @@ async function ensureConsoleQMap(roundId){
       const map = {};
       st.admin_themes.forEach(th=> th.questions.forEach(q=> map[q.id] = q));
       consoleQMap = map; consoleQMapRound = roundId;
+      // odehraná témata = témata, ke kterým už týmy mají aspoň jednu zapsanou odpověď
+      const qTheme = {};
+      st.admin_themes.forEach(th=> th.questions.forEach(q=> qTheme[q.id] = th.position));
+      const played = new Set();
+      (st.admin_teams || []).forEach(t=> (t.answers || []).forEach(a=>{ if(qTheme[a.question_id]) played.add(qTheme[a.question_id]); }));
+      adminPlayedThemes = played;
       consoleRenderKey = ""; renderConsole();
     }
   }catch(e){ /* náhled je jen pomůcka — bez něj konzole dál funguje */ }
@@ -771,7 +1001,10 @@ function renderConsole(){
   const R = S.round, q = S.current_question;
   ensureConsoleQMap(R.id);
   const key = [R.id, R.phase, R.theme_index, R.question_index, q ? q.id : 0,
-    S.answered_count, S.teams_total,
+    S.answered_count, S.teams_total, R.deadline_at || "",
+    adminPlayedThemes ? [...adminPlayedThemes].sort((a,b)=>a-b).join(",") : "-",
+    gotoUnsupported ? "g0" : "g1",
+    JSON.stringify(playedMarks[R.id] || {}),
     (R.phase === "standings" || R.phase === "finished") ? JSON.stringify(S.standings || "") : ""].join("|");
   if(key === consoleRenderKey) return;
   consoleRenderKey = key;
@@ -781,9 +1014,12 @@ function renderConsole(){
   if(R.theme_index >= 0) sh += '<span class="chip">Téma: <b>'+(R.theme_index+1)+' / 8</b></span>';
   if(q) sh += '<span class="chip">Otázka: <b>'+q.position+' / 15</b> · za '+q.points+' b</span>';
   sh += '<span class="chip">Odpovědělo: <b>'+S.answered_count+' / '+S.teams_total+'</b></span>';
-  if(R.phase === "open") sh += '<span class="chip">Odpočet: <b>'+(left === null ? "nespuštěný" : (left + " s"))+'</b></span>';
+  if(R.phase === "open") sh += '<span class="chip">Odpočet: <b id="consoleTimerChipVal">'+(left === null ? "nespuštěný" : (left + " s"))+'</b></span>';
   document.getElementById("consoleStatus").innerHTML = sh;
   renderHostBar(R);
+  if((R.phase === "reveal" || R.phase === "standings" || R.phase === "finished") && R.theme_index >= 0)
+    markThemePlayed(R.id, R.theme_index + 1);
+  renderThemePicker(R);
   const cq = document.getElementById("consoleQ");
   if(!q){
     cq.innerHTML = '<p class="small">'+(R.phase === "finished"
@@ -805,9 +1041,9 @@ function renderConsole(){
   else if(aq.explanation) h += '<p class="small">Vysvětlení (ukáže se až po odhalení tématu): '+esc(aq.explanation)+'</p>';
   cq.innerHTML = h;
 }
-async function hostAction(action){
+async function hostAction(action, payload){
   try{
-    const r = await rpc("kviz_host_action", {p_code: CFG.ADMIN_CODE, p_round_id: S.round.id, p_action: action, p_payload: {}});
+    const r = await rpc("kviz_host_action", {p_code: CFG.ADMIN_CODE, p_round_id: S.round.id, p_action: action, p_payload: payload || {}});
     if(r.error) alert("Akce se nezdařila: " + r.error + (r.error==="last_question_use_reveal" ? " — jste u poslední otázky tématu, použijte Odhalit odpovědi tématu." : ""));
     refresh();
   }catch(e){ alert("Chyba spojení s databází."); }
@@ -1069,7 +1305,7 @@ function renderAdminMedia(){
 
 /* ---------------- router + polling ---------------- */
 function route(){
-  const h = (location.hash || "#/tym").replace("#/","");
+  const h = (location.hash || "#/tym").replace("#/","").split("?")[0]; // návratový odkaz má v hashi parametry ?t=&k=
   ["tym","platno","ovladani","sprava"].forEach(v=>{
     document.getElementById("view-"+v).classList.toggle("hidden", v !== h);
     document.querySelectorAll("[data-nav]").forEach(a=> a.classList.toggle("on", a.dataset.nav === h));
