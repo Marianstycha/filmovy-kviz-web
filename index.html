@@ -395,7 +395,7 @@
       <div id="tab-media" class="hidden"></div>
     </div>
   </section>
-  <p class="version">Filmový kvíz — webová verze 2026-12-19.4 · Kino Čas &amp; Kino Drahomíra</p>
+  <p class="version">Filmový kvíz — webová verze 2026-12-19.5 · Kino Čas &amp; Kino Drahomíra</p>
 </div>
 <script src="config.js?v=20261218-3"></script>
 <script>
@@ -409,7 +409,7 @@ if(!CFG || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !CFG.ADMIN_CODE){
 const API = CFG.SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/rpc/";
 const HEADERS = {"apikey": CFG.SUPABASE_ANON_KEY, "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json"};
 const LETTERS = ["A","B","C","D"];
-const APP_VERSION = "2026-12-19.4";
+const APP_VERSION = "2026-12-19.5";
 let S = null;              // veřejný stav
 let adminS = null;         // admin stav
 let pollTimer = null;
@@ -476,7 +476,8 @@ const RPC_ERRORS = {
   bad_choice: "Neplatná volba odpovědi.",
   paper_team: "Papírový tým odpovídá na papír — odpovědi zapisuje obsluha ve Správě.",
   empty_text: "Nejdřív napište svou odpověď.",
-  not_melody: "Tato otázka není melodie — odpovězte tlačítky A–D."
+  not_melody: "Tato otázka se neodpovídá textem — odpovězte tlačítky A–D.",
+  text_question: "Tato otázka se píše volným textem, ne tlačítky A–D."
 };
 function rpcErrorText(code){ return RPC_ERRORS[code] || ("Nastala chyba: " + code); }
 
@@ -648,11 +649,15 @@ function renderTeam(force){
     const expired = left0 === 0;
     const themeNow = (S.themes || []).find(t=> t.position === q.theme_position);
     const isMel = !!(q.is_melody || (themeNow && themeNow.is_melody) || q.media_type === "audio");
-    if(isMel){
-      // Melodie se PÍŠE: volný text (název filmu / skladatel), žádné A–D a žádné možnosti jako nápověda.
+    const isEmoji = !!((themeNow && /emoji/i.test(themeNow.name)) || /emoji/i.test(q.theme_name || ""));
+    const isTxt = isMel || isEmoji;
+    if(isTxt){
+      // Melodie i emoji se PÍŠOU: volný text (název filmu), žádné A–D a žádné možnosti jako nápověda.
       const sent = myText[q.id];
       opts.innerHTML = '<div class="melody-box">'
-        + '<label>🎵 Napište svou odpověď — z jakého filmu melodie je (případně kdo ji složil, podle otázky):</label>'
+        + (isMel
+          ? '<label>🎵 Napište svou odpověď — z jakého filmu melodie je (případně kdo ji složil, podle otázky):</label>'
+          : '<label>🎬 Napište svou odpověď — jaký film emoji znázorňují:</label>')
         + '<input id="melodyInput" type="text" autocomplete="off" placeholder="Název filmu…" value="'+esc(sent || "")+'"'+(expired ? " disabled" : "")+'>'
         + '<button class="btn big" type="button" id="btnMelodySend" style="margin-top:10px"'+(expired ? " disabled" : "")+'>'+(sent !== undefined ? "Přepsat odpověď" : "Odeslat odpověď")+'</button></div>';
       const sb = document.getElementById("btnMelodySend");
@@ -684,7 +689,9 @@ function renderTeam(force){
   const rc = document.getElementById("teamReviewCard"), rv = document.getElementById("teamReview");
   if((ph === "reveal" || ph === "standings" || ph === "finished") && S.topic_review){
     rc.classList.remove("hidden");
-    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+(r.is_melody ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
+    const curThT = (S.themes || []).find(t=> t.position === (S.round.theme_index + 1));
+    const curTxtT = !!(curThT && (curThT.is_melody || /emoji/i.test(curThT.name)));
+    rv.innerHTML = S.topic_review.map(r=>'<p><b>'+r.position+'. '+esc(r.text)+'</b><br>Správně: <b style="color:var(--ok)">'+((r.is_melody || curTxtT) ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b>'+(r.explanation?' — '+esc(r.explanation):'')+'</p>').join("");
   } else rc.classList.add("hidden");
   const sc = document.getElementById("teamStandCard");
   if(ph === "standings" || ph === "finished" || ph === "reveal"){
@@ -874,7 +881,7 @@ function renderScreen(){
     h += '<div class="theme">Správné odpovědi — '+esc(q? q.theme_name : "")+'</div>';
     (S.topic_review||[]).forEach(r=>{
       h += '<div class="rev-card"><div class="rq">'+r.position+'. '+esc(r.text)+'</div>'
-         + '<div class="ra">Správně: <b>'+(r.is_melody ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b></div>'
+         + '<div class="ra">Správně: <b>'+((r.is_melody || /emoji/i.test(q ? (q.theme_name || "") : "")) ? '' : LETTERS[r.correct_index]+') ')+esc(r.options[r.correct_index])+'</b></div>'
          + (r.explanation?'<div class="re">'+esc(r.explanation)+'</div>':'') + '</div>';
     });
   } else if(q){
@@ -888,7 +895,9 @@ function renderScreen(){
        + '<div class="timer-track"><i id="bigTimerBar"></i></div>'
        + (((thNow && thNow.is_melody) || q.media_type === "audio")
          ? '<div class="answered">🎵 Melodie se poznává bez nápovědy — název filmu napište v aplikaci svého týmu.</div>'
-         : '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>')
+         : ((thNow && /emoji/i.test(thNow.name)) || /emoji/i.test(q.theme_name || "")
+           ? '<div class="answered">🎬 Poznejte film podle emoji — bez nápovědy, název filmu napište v aplikaci svého týmu.</div>'
+           : '<div class="opts">' + q.options.map((o,i)=>'<div class="opt"><span class="L">'+LETTERS[i]+'</span><span>'+esc(o)+'</span></div>').join("") + '</div>'))
        + '<div class="answered" id="answeredLine">'+answeredHTML()+'</div>'
        + (R.phase === "closed" ? '<p style="color:#ff8080;font-weight:800;font-size:clamp(18px,2vw,26px)">Odpovídání uzavřeno</p>' : '');
     h += '<div class="theme">Téma '+(R.theme_index+1)+' · '+esc(q.theme_name)+' · otázka '+q.position+' · '+(q.difficulty==="easy"?"lehká":"extrémně těžká")+' · za '+q.points+' b</div>'
@@ -1072,9 +1081,10 @@ function renderConsole(){
   if(q.media_type === "video" && q.media_url) h += '<iframe class="video" src="'+esc(q.media_url)+'" allow="encrypted-media" allowfullscreen></iframe>';
   const themeC = (S.themes || []).find(t=> t.position === q.theme_position);
   const isMelC = !!(q.is_melody || (themeC && themeC.is_melody) || q.media_type === "audio");
+  const isTxtC = isMelC || !!((themeC && /emoji/i.test(themeC.name)) || /emoji/i.test(q.theme_name || ""));
   const revealedC = ["reveal", "standings", "finished"].includes(R.phase);
-  if(isMelC && !revealedC){
-    h += '<p class="small">🎵 Melodie se hádá <b>bez nápovědy</b> — možnosti ani správná odpověď se před odhalením tématu neukazují (ani tady v konzoli). Týmy píšou název filmu volným textem. Jejich odpovědi uvidíte po odhalení tématu níže — <b>body za melodie si týmům zapíšete ručně sami, systém melodie nehodnotí</b>, jen přijímá odpovědi.</p>';
+  if(isTxtC && !revealedC){
+    h += '<p class="small">🎵🎬 Psané téma se hádá <b>bez nápovědy</b> — možnosti ani správná odpověď se před odhalením tématu neukazují (ani tady v konzoli). Týmy píšou název filmu volným textem. Jejich odpovědi uvidíte po odhalení tématu níže — <b>body si týmům zapíšete ručně sami, systém psané odpovědi nehodnotí</b>, jen je přijímá.</p>';
   } else {
     h += '<div class="opts">' + q.options.map((o,i)=>{
         const corr = aq && aq.correct_index === i;
@@ -1083,10 +1093,10 @@ function renderConsole(){
     if(!aq) h += '<p class="small">Správná odpověď se načítá…</p>';
     else if(aq.explanation) h += '<p class="small">Vysvětlení (ukáže se až po odhalení tématu): '+esc(aq.explanation)+'</p>';
   }
-  if(isMelC && (R.phase === "reveal" || R.phase === "standings"))
-    h += '<div id="consoleMelody"><p class="small">Odpovědi týmů k melodiím se načítají…</p></div>';
+  if(isTxtC && (R.phase === "reveal" || R.phase === "standings"))
+    h += '<div id="consoleMelody"><p class="small">Psané odpovědi týmů se načítají…</p></div>';
   cq.innerHTML = h;
-  if(isMelC && (R.phase === "reveal" || R.phase === "standings")) loadMelodyReview(R.id, q.theme_position);
+  if(isTxtC && (R.phase === "reveal" || R.phase === "standings")) loadMelodyReview(R.id, q.theme_position);
 }
 /* Melodie po odhalení tématu: moderátor jen VIDÍ správný film a psané
    odpovědi týmů. Systém nic nehodnotí — body si moderátor zapíše ručně. */
@@ -1099,8 +1109,11 @@ async function loadMelodyReview(roundId, themePosition){
     const th = st.admin_themes.find(t=> t.position === themePosition);
     if(!th){ box.innerHTML = ""; return; }
     const totals = {}; (st.standings || []).forEach(s=> totals[s.team_id] = s.total);
-    let h = '<h4 style="margin:14px 0 6px">🎵 Melodie — z jakého filmu byly a co týmy napsaly</h4>'
-      + '<p class="small">Jen pro vaši kontrolu: <b>systém melodie nehodnotí a žádné body sám nepřiděluje.</b> Vyhodnocení je na vás — za každou správnou melodii týmu ručně přičtěte 3 body v části níže.</p>';
+    const isMelTh = !!th.is_melody;
+    const kindWord = isMelTh ? "melodie" : "emoji";
+    const ptsPer = th.questions.length ? th.questions[0].points : (isMelTh ? 3 : 1);
+    let h = '<h4 style="margin:14px 0 6px">'+(isMelTh ? "🎵 Melodie" : "🎬 Emoji")+' — správné filmy a co týmy napsaly</h4>'
+      + '<p class="small">Jen pro vaši kontrolu: <b>systém psané odpovědi nehodnotí a žádné body sám nepřiděluje.</b> Vyhodnocení je na vás — za každou správnou odpověď týmu ručně přičtěte '+ptsPer+' b v části níže.</p>';
     let any = false;
     th.questions.forEach(q=>{
       const correctName = q.options[q.correct_index];
@@ -1108,21 +1121,21 @@ async function loadMelodyReview(roundId, themePosition){
       (st.admin_teams || []).forEach(t=> (t.answers || []).forEach(a=>{
         if(a.question_id === q.id && a.answer_text) rows.push({team: t.name, a});
       }));
-      h += '<div class="small" style="margin-top:10px"><b>'+q.position+'. melodie</b> — správně: <b style="color:var(--ok)">'+esc(correctName)+'</b></div>';
-      if(!rows.length) h += '<div class="small">Žádný tým na tuto melodii nic nenapsal.</div>';
+      h += '<div class="small" style="margin-top:10px"><b>'+q.position+'. '+kindWord+'</b> — správně: <b style="color:var(--ok)">'+esc(correctName)+'</b></div>';
+      if(!rows.length) h += '<div class="small">Žádný tým na tuto otázku nic nenapsal.</div>';
       rows.forEach(({team, a})=>{
         any = true;
         h += '<div class="grade-row"><span><b>'+esc(team)+'</b>: „'+esc(a.answer_text)+'“</span></div>';
       });
     });
     if(!any) h += '<p class="small">Zatím žádné textové odpovědi týmů.</p>';
-    h += '<h4 style="margin:16px 0 6px">✍️ Ruční zápis bodů za melodie (zapíšete si sami)</h4>'
-      + '<p class="small">Za každou správnou melodii přičtěte týmu 3 body. Zápis se hned propíše do pořadí.</p>';
+    h += '<h4 style="margin:16px 0 6px">✍️ Ruční zápis bodů za '+kindWord+' (zapíšete si sami)</h4>'
+      + '<p class="small">Za každou správnou odpověď přičtěte týmu '+ptsPer+' b. Zápis se hned propíše do pořadí.</p>';
     (st.admin_teams || []).forEach(t=>{
       h += '<div class="grade-row"><span><b>'+esc(t.name)+'</b> <span class="small">(nyní '+(totals[t.id]||0)+' b)</span></span>'
         + '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
-        + '<input id="adj_pts_'+t.id+'" type="number" value="3" style="width:70px" aria-label="Body">'
-        + '<input id="adj_note_'+t.id+'" type="text" value="melodie" style="width:110px" aria-label="Poznámka">'
+        + '<input id="adj_pts_'+t.id+'" type="number" value="'+ptsPer+'" style="width:70px" aria-label="Body">'
+        + '<input id="adj_note_'+t.id+'" type="text" value="'+kindWord+'" style="width:110px" aria-label="Poznámka">'
         + '<button class="btn" type="button" onclick="adjustPoints('+t.id+', '+th.id+')">Přičíst body</button></span></div>';
     });
     box.innerHTML = h;
@@ -1136,7 +1149,7 @@ async function adjustPoints(teamId, themeId){
   const pts = ptsEl ? parseInt(ptsEl.value, 10) : NaN;
   if(!pts){ alert("Zadejte počet bodů (např. 3)."); return; }
   try{
-    const r = await rpc("kviz_admin_adjust_points", {p_code: CFG.ADMIN_CODE, p_team_id: teamId, p_points: pts, p_note: noteEl ? noteEl.value : "melodie", p_theme_id: themeId || null});
+    const r = await rpc("kviz_admin_adjust_points", {p_code: CFG.ADMIN_CODE, p_team_id: teamId, p_points: pts, p_note: noteEl ? noteEl.value : "psaná odpověď", p_theme_id: themeId || null});
     if(r.error){ alert("Body se nezapsaly: " + r.error); return; }
     if(S && S.current_question) loadMelodyReview(S.round.id, S.current_question.theme_position);
     refresh();
